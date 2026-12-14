@@ -336,14 +336,51 @@ ul.tight{margin:.6em 0 0;padding-left:1.1em} ul.tight li{margin:.5em 0}
 
 <style>
 #method .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 36px}
-#method p{margin:.7em 0 0}
+#method h3{font-size:1.2rem;margin-top:20px}
+#method ul{margin:.5em 0 0;padding-left:1.15em}
+#method li{margin:.45em 0}
+#method li b{color:var(--accent)}
 .foot{display:block;width:100%;height:110px;color:var(--muted);background:var(--panel)}
 .foot>*{opacity:.55}
 </style>
 <section class="panel flighty" id="method">
-  <h2><svg class="ico"><use href="#fly"/></svg>How the score works</h2>
-  <div class="cols"><p>Each staging area gets a daily weather severity index, the measure waterfowl researchers use for mallard departures: how far the mean temperature is below freezing, plus inches of snow on the ground, plus the number of days in a row it has been frozen and snow covered. Above roughly 7, mallards start leaving. The model drains each area as severity climbs, delays the birds one to three days by distance, and adds up what should be landing in the Carson Valley.</p>
-  <p>The morning score then layers on what makes those birds huntable: a front that just passed, wind and cloud at dawn, a dark moon, skim ice that concentrates birds on moving water, and lighter weekday pressure. It is a weather model, not a census. Log what you see against the score for a few weeks and change the weights at the top of this file's script to match your spots.</p></div>
+  <h2><svg class="ico"><use href="#fly"/></svg>What this page uses, in plain English</h2>
+  <p class="sub" style="margin:.3em 0 0;max-width:none">This covers everything on the page. Only the bird counts are real headcounts; the rest is worked out from weather.</p>
+  <div class="cols">
+    <div>
+      <h3>Where the numbers come from</h3>
+      <ul>
+        <li><b>Weather:</b> the past 14 days and the 7-day forecast for Minden and ten duck stops to the north, from the free Open-Meteo weather service.</li>
+        <li><b>Bird counts:</b> what birders logged on eBird in the past 7 days near Minden and at Stillwater.</li>
+        <li><b>River flow:</b> the USGS gauges on the Carson River.</li>
+        <li><b>Moon and legal light:</b> calculated from the date and sunrise time.</li>
+        <li><b>Season dates:</b> typed in by hand for the Nevada Northwest Zone. Check NDOW each year.</li>
+      </ul>
+      <h3>How it guesses when birds arrive</h3>
+      <ul>
+        <li><b>Step 1:</b> each stop gets a daily coldness number. It goes up when it is below freezing, when snow is on the ground, and the longer both last.</li>
+        <li><b>Step 2:</b> once that number passes about 7, the page assumes ducks start leaving that stop. The colder it gets, the faster they leave, until the stop is empty.</li>
+        <li><b>Step 3:</b> those birds show up at Minden 1 to 3 days later, depending on how far away the stop is. Closer stops like Klamath count for more than far ones like Alberta.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>How each morning's score adds up (100 points)</h3>
+      <ul>
+        <li><b>Fresh birds, up to 35:</b> new birds arriving that day and the three days before. Newer birds count more.</li>
+        <li><b>Front just passed, up to 20:</b> a sharp temperature drop, rising pressure and a north wind at dawn.</li>
+        <li><b>Dawn wind and sky, up to 25:</b> a 6 to 18 mph wind is best, cloud beats clear sky, a little rain or snow helps, cold helps. Fog takes points away.</li>
+        <li><b>Moon, up to 8:</b> the darker the night, the more birds need to feed at first light.</li>
+        <li><b>Local ice, up to 7:</b> a couple of hard-freeze nights bunch birds on open water. A full freeze-up scores lower.</li>
+        <li><b>Hunting pressure, up to 5:</b> weekdays score higher than weekends.</li>
+      </ul>
+      <h3>What it cannot see</h3>
+      <ul>
+        <li>How many ducks are really at each stop. It only knows the weather there.</li>
+        <li>Food, flooded fields, and what other hunters are doing at your spots.</li>
+        <li>Whether its point values fit your ponds. They are a starting guess, so compare the score with what you see and ask for changes.</li>
+      </ul>
+    </div>
+  </div>
 </section>
 
 <svg class="foot" viewBox="0 0 1200 110" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
