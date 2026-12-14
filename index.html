@@ -107,6 +107,8 @@ button:hover{border-color:var(--accent)}
 .day.best{box-shadow:0 0 0 1px var(--line),inset 0 0 0 3px var(--accent)}
 .day.closed{opacity:.55}
 .day.off>*:not(.clubtag){opacity:.5}
+.bank{background:var(--bg);border-left:5px solid var(--accent);border-radius:10px;padding:8px 10px;font-size:.9rem;line-height:1.35}
+.bank b{color:var(--accent)}
 .clubtag{align-self:flex-start;font-size:.8rem;font-weight:700;border-radius:999px;padding:1px 12px;border:1.5px dashed var(--muted);color:var(--muted)}
 .clubtag.yes{border:0;background:var(--accent);color:var(--panel)}
 .day .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -373,7 +375,7 @@ ul.tight{margin:.6em 0 0;padding-left:1.1em} ul.tight li{margin:.5em 0}
     <div>
       <h3>How each morning's score adds up (100 points)</h3>
       <ul>
-        <li><b>Fresh birds, up to 50:</b> the biggest part. Birds landing that day count in full, yesterday's count 70%, then 30% and 10%, so the first one or two mornings of a push score highest.</li>
+        <li><b>Fresh birds, up to 50:</b> the biggest part. Birds landing that day count in full. Birds from earlier days still count while nobody has hunted them, losing about 15% a day as some drift on. Each club hunt since they landed cuts what is left in half, so the first club day after a push scores highest.</li>
         <li><b>Front just passed, up to 14:</b> a sharp temperature drop, rising pressure and a north wind at dawn.</li>
         <li><b>Dawn wind and sky, up to 20:</b> a 6 to 18 mph wind is best, cloud beats clear sky, a little rain or snow helps, cold helps. Fog takes points away.</li>
         <li><b>Moon, up to 6:</b> the darker the night, the more birds need to feed at first light.</li>
@@ -514,7 +516,8 @@ const SEASON = [["2026-10-17","2027-01-03"],["2027-01-06","2027-01-31"]];
 const HUNT_DAYS = {3:"full", 6:"noon", 0:"full"};
 const PAST = 14, AHEAD = 8;
 const PTS = {push:50, front:14, dawn:20, moon:6, ice:5, crowd:5};
-const FADE = [1, .7, .3, .1];   // how much birds count on the day they land, then 1, 2 and 3 days later
+const KEEP = .85;    // share of landed birds still around each day later, if nobody hunts them
+const HUNTED = .5;   // extra cut each time the club has hunted since those birds landed
 const WSI_GO = 7.2;             // severity where mallards start leaving
 const GAUGES = "10309000,10311000"; // USGS: East Fork Carson nr Gardnerville, Carson nr Carson City
 const EBIRD_AREAS = [{name:"Carson Valley", lat:38.954, lon:-119.766, km:16},{name:"Stillwater / Lahontan Valley", lat:39.53, lon:-118.50, km:40}];
@@ -576,7 +579,14 @@ function buildModel(daily, hourly){
   const mornings = [];
   for (let i=Math.max(t0,0); i<n; i++){
     const d = home.days[i], prev = home.days[i-1]||d, prev2 = home.days[i-2]||prev;
-    const fresh = FADE.reduce((t,f,k)=>t+f*(arrive[i-k]||0),0);
+    const isClub = j => j>=0 && !!HUNT_DAYS[new Date(home.days[j].date+"T12:00:00").getDay()];
+    let fresh = 0, banked = 0, hunts = 0, restDays = 0, counting = true;
+    for (let k=0; k<=6 && i-k>=0; k++){
+      if (k>0 && isClub(i-k)){ hunts++; counting = false; }      // a club hunt since those birds landed
+      const part = (arrive[i-k]||0) * Math.pow(KEEP,k) * Math.pow(HUNTED,hunts);
+      fresh += part;
+      if (k>0 && counting){ banked += part; restDays = k; }       // landed after the last club hunt, never hunted
+    }
     const sr = sun.sunrise[i], srH = +sr.slice(11,13), srM = +sr.slice(14,16);
     const idx = []; for (let h=srH-1; h<=srH+3; h++){ const k = hIdx[d.date+"T"+String(h).padStart(2,"0")+":00"]; if (k!=null) idx.push(k); }
     const avg = key => idx.length ? idx.reduce((a,k)=>a+(H[key][k]??0),0)/idx.length : null;
@@ -616,10 +626,11 @@ function buildModel(daily, hourly){
     if (fog) chips.push(["Fog","dn"]);
     if (moon.f<.25) chips.push(["Dark moon","up"]); else if (moon.f>.8) chips.push(["Bright moon","dn"]);
     if (locked) chips.push(["Ponds locked, hunt moving water","dn"]); else if (streak>=2) chips.push(["Skim ice","up"]);
+    if (banked>=.02) chips.push(["Unhunted birds built up over "+restDays+" day"+(restDays===1?"":"s"),"up"]);
     if (rest>=3) chips.push(["Ground rested "+(rest-1)+" days","up"]); else if (rest===1) chips.push(["Hunted the day before","dn"]);
     const top = Object.entries(from[i-1]||{}).concat(Object.entries(from[i]||{})).sort((a,b)=>b[1]-a[1])[0];
     mornings.push({i, date:d.date, total, s, chips, wind, gust, dir, cloud, temp, precip, moon, streak, locked, drop, dP,
-      shoot: new Date(new Date(sr).getTime()-30*6e4), sunset:sun.sunset[i], open:inSeason(d.date), club, source: top&&top[1]>.004?top[0]:null, fresh});
+      shoot: new Date(new Date(sr).getTime()-30*6e4), sunset:sun.sunset[i], open:inSeason(d.date), club, banked, restDays, source: top&&top[1]>.004?top[0]:null, fresh});
   }
   return {sites, home, n, t0, arrive, mornings};
 }
@@ -643,7 +654,8 @@ function renderVerdict(m){
   $("verdict").style.borderLeftColor = tone(best.total);
   $("vHead").textContent = "Best club day ahead: " + fmtDay(best.date,true) + (best.club==="noon"?" (half day)":"");
   const why = [];
-  if (best.s.push>=PTS.push*.4) why.push("the model has new birds arriving" + (best.source?", mostly out of "+best.source:""));
+  if (best.banked>=.02) why.push("birds that landed over the "+best.restDays+" day"+(best.restDays===1?"":"s")+" before have not been hunted on club ground yet"+(best.source?" (mostly out of "+best.source+")":""));
+  else if (best.s.push>=PTS.push*.4) why.push("the model has new birds arriving" + (best.source?", mostly out of "+best.source:""));
   else why.push("no real push from the north is showing, so you are hunting resident and stale birds");
   if (best.drop>=8) why.push("temperatures drop "+Math.round(best.drop)+"°F behind a front");
   if (best.wind!=null) why.push("dawn wind "+compass(best.dir)+" "+Math.round(best.wind)+" mph");
@@ -667,6 +679,7 @@ function renderDays(m,best){
         <dt>Wind</dt><dd>${x.wind==null?"n/a":compass(x.dir)+" "+Math.round(x.wind)+" mph, gusts "+Math.round(x.gust)}</dd>
         <dt>Moon</dt><dd>${x.moon.name}, ${Math.round(x.moon.f*100)}%</dd>
       </dl>
+      ${x.club && x.banked>=.02 ? `<div class="bank"><b>${x.banked>=.06?"Strong":"Modest"} build-up waiting.</b> New birds landed on the ${x.restDays} day${x.restDays===1?"":"s"} since the club last hunted, and nobody has shot at them here.</div>` : ""}
       <div class="chips">${x.chips.map(([t,c])=>`<span class="chip ${c}">${t}</span>`).join("")}</div>
     </article>`).join("");
   $("week").innerHTML = m.mornings.map((x,k)=>`<button type="button" data-k="${k}" class="${x===best?"best":""}${x.open?"":" closed"}${x.club?"":" off"}" style="--c:${x.total>=55?tone(x.total):"var(--ink)"}" aria-label="${fmtDay(x.date)}: ${x.total}, ${label(x.total)}">${k===0?"Now":fmtDay(x.date).slice(0,3)}<b>${x.total}</b></button>`).join("");
