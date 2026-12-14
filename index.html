@@ -377,7 +377,7 @@ ul.tight{margin:.6em 0 0;padding-left:1.1em} ul.tight li{margin:.5em 0}
       <h3>How it guesses when birds arrive</h3>
       <ul>
         <li><b>Step 1:</b> each stop gets a daily coldness number. It goes up when it is below freezing, when snow is on the ground, and the longer both last.</li>
-        <li><b>Step 2:</b> once that number passes about 7, the page assumes ducks start leaving that stop. The colder it gets, the faster they leave, until the stop is empty.</li>
+        <li><b>Step 2:</b> once that number passes about 7, the page assumes ducks start leaving that stop. The colder it gets, the faster they leave, up to about a quarter of them a day. The two northernmost stops slowly refill with birds from even farther north.</li>
         <li><b>Step 3:</b> tracked ducks travel in a few long flights, not marsh to marsh. So a share of every stop's departing birds comes straight to your area: one day from the nearer stops, two from Alberta, Montana and Washington.</li>
         <li><b>Step 4:</b> other birds pull up short at a nearer stop and sit there, often for a couple of weeks, until that stop's own weather moves them on.</li>
         <li><b>Step 5:</b> the far north holds the most birds, so cold up there moves the most. Cold at the stops next to you adds to it.</li>
@@ -518,8 +518,8 @@ const TZ = "America/Los_Angeles";
 // to = nearer stops where others pull up short and sit until the weather there turns (the rest go to other flyways and valleys).
 const SITES = [
   {name:"Minden",            lat:39.05,  lon:-119.75},   // north end of the Carson Valley, rounded on purpose
-  {name:"Brooks, Alberta",   lat:50.56,  lon:-111.90, lab:"e", pop:4,   fly:2, home:.04, to:[["Freezout Lake",.25],["Columbia Basin",.1],["Snake River",.1],["Bear River",.1]]},
-  {name:"Freezout Lake, MT", lat:47.67,  lon:-112.03, lab:"e", pop:2,   fly:2, home:.04, to:[["Snake River",.25],["Bear River",.2]]},
+  {name:"Brooks, Alberta",   lat:50.56,  lon:-111.90, lab:"e", pop:4,   fly:2, home:.04, refill:.03, to:[["Freezout Lake",.25],["Columbia Basin",.1],["Snake River",.1],["Bear River",.1]]},
+  {name:"Freezout Lake, MT", lat:47.67,  lon:-112.03, lab:"e", pop:2,   fly:2, home:.04, refill:.03, to:[["Snake River",.25],["Bear River",.2]]},
   {name:"Columbia Basin, WA",lat:47.13,  lon:-119.28, lab:"e", pop:3,   fly:2, home:.03, to:[["Malheur",.15],["Summer Lake",.1],["Klamath Basin",.3]]},
   {name:"Snake River, ID",   lat:43.56,  lon:-116.66, lab:"e", pop:1.5, fly:1, home:.05, to:[["Malheur",.15],["Bear River",.15],["Stillwater",.15]]},
   {name:"Malheur, OR",       lat:43.27,  lon:-118.84, lab:"n", pop:1,   fly:1, home:.06, to:[["Summer Lake",.1],["Honey Lake",.1],["Stillwater",.2]]},
@@ -529,7 +529,8 @@ const SITES = [
   {name:"Honey Lake, CA",    lat:40.30,  lon:-120.38, lab:"w", pop:.5,  fly:1, home:.25, to:[["Stillwater",.1]]},
   {name:"Stillwater, NV",    lat:39.53,  lon:-118.50, lab:"e", pop:1,   fly:1, home:.25, to:[]}
 ];
-const SCALE = .6;    // turns birds reaching your area into the arrival index used by the score
+const SCALE = 1;     // turns birds reaching your area into the arrival index used by the score
+// refill (on the two northernmost stops) = share of their usual birds that arrives each day from even farther north.
 // Nevada Northwest Zone duck season, 2026-27. Confirm with NDOW each year.
 const SEASON = [["2026-10-17","2027-01-03"],["2027-01-06","2027-01-31"]];
 // Days the club hunts: 0 = Sunday ... 6 = Saturday. "noon" ends the hunt at 12:00.
@@ -587,7 +588,7 @@ function analyseSite(d){
    Most then travel in one or two long flights. A share of every stop's departing birds comes straight to the Carson Valley;
    others pull up short at a nearer stop and sit there until that stop's own weather moves them on. */
 function routeBirds(sites, n){
-  const leave = w => clamp((w-4)/16, 0, .5), up = sites.slice(1), home = sites[0];
+  const leave = w => clamp((w-4)/32, 0, .25), up = sites.slice(1), home = sites[0];   // a cold snap moves a share of the birds, at most a quarter a day
   const by = {}; sites.forEach(s => by[s.name.split(",")[0]] = s);
   const arrive = Array(n).fill(0), from = Array.from({length:n},()=>({})), moves = Array.from({length:n},()=>[]);
   up.forEach(s => s.r = s.pop);
@@ -596,6 +597,7 @@ function routeBirds(sites, n){
     const next = new Map();
     for (const s of up){
       const got = inc.get(s)||0; s.r += got;
+      if (s.refill) s.r = Math.min(s.pop, s.r + s.pop*s.refill);
       const d = s.days[i], push = s.r*leave(d.wsi); s.r -= push;
       if (rec){ d.got = got/s.pop; d.push = push/s.pop; d.pass = 0; d.dep = push/s.pop; d.left = s.r/s.pop; }
       if (!(push>0)) continue;
