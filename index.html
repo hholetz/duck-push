@@ -188,6 +188,16 @@ button:hover{border-color:var(--accent)}
 .dayctl input{flex:1;min-width:0;accent-color:var(--accent);height:28px;cursor:grab}
 .dayctl input:active{cursor:grabbing}
 .ticks{display:flex;justify-content:space-between;font-size:.85rem;padding:0 46px}
+.mapwrap{position:relative}
+.taphint{text-align:center;font-size:.85rem;margin-top:2px}
+#map .hit{fill:transparent;cursor:pointer}
+#map .sel{fill:none;stroke:var(--accent);stroke-width:3}
+#pop{position:absolute;z-index:3;width:230px;max-width:calc(100% - 8px);background:var(--panel);border:2px solid var(--accent);border-radius:14px;padding:10px 12px;box-shadow:0 6px 20px rgba(0,0,0,.3);font-size:.9rem}
+#pop h4{margin:0 26px 2px 0;font:600 1.1rem var(--display)}
+#pop .x{position:absolute;top:4px;right:4px;border:0;background:none;font-size:1.2rem;line-height:1;padding:6px 9px}
+#pop dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:6px 0 0}
+#pop dt{color:var(--muted)} #pop dd{margin:0;font-weight:600;text-align:right}
+#pop p{margin:6px 0 0;color:var(--muted);font-size:.85rem}
 #map .stl{font:700 13px var(--body);fill:var(--muted);opacity:.55;letter-spacing:.08em}
 .scroll{overflow-x:auto}
 #heat{display:grid;gap:3px;font-size:.8rem;min-width:640px;align-items:center}
@@ -227,7 +237,7 @@ th{color:var(--muted);font-weight:600;font-size:.88rem}
     <div class="panel" data-tab="map" id="mapPanel">
       <h3 style="font-size:1.3rem">Flyway map</h3>
       <p class="sub mapnote" style="margin:.2em 0 .6em">Dot color is how severe the weather is. Dashed orange lines are birds the model has landing at Minden that day, drawn from the stop they left one to three days earlier. The small arrow is that day's wind. The box under the map sums up the day you pick.</p>
-      <svg id="map" viewBox="0 0 420 500" role="img" aria-label="Map of staging areas north of Minden colored by weather severity"></svg>
+      <div class="mapwrap"><svg id="map" viewBox="0 0 420 500" role="img" aria-label="Map of staging areas north of Minden colored by weather severity"></svg><div id="pop" hidden></div><div class="taphint sub">Tap a dot for that stop's details</div></div>
       <div class="daybox">
         <div class="dayctrl">
           <div class="dayhead"><strong id="dayLab"></strong><span class="sub" id="dayRel"></span></div>
@@ -449,7 +459,8 @@ ul.tight{margin:.6em 0 0;padding-left:1.1em} ul.tight li{margin:.5em 0}
   #mapPanel .dayctl button{padding:6px 12px}
   #mapPanel .ticks{font-size:.72rem;padding:0 42px}
   #mapPanel .daybtns button{padding:3px 12px;font-size:.82rem;border-radius:999px}
-  #map{order:2;max-height:46vh;margin-top:6px}
+  .mapwrap{order:2;margin-top:6px}
+  #map{max-height:46vh}
   #mapPanel .maplegend{order:3;font-size:.78rem;gap:3px 10px;margin-top:4px}
   #daySum{order:4;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px 10px 30px;margin-top:10px}
   #mapPanel .mapnote{order:5;margin-top:12px}
@@ -668,7 +679,26 @@ const LINES = [
 const COAST = [[53,-129.5],[50.8,-127.8],[49.2,-123.2],[48.4,-124.7],[46.2,-124],[43,-124.4],[40.4,-124.4],[38,-123],[36.5,-121.9],[34.5,-120.5],[34,-118.5],[33,-117.3]];
 const STATES = [["WA",48.2,-121.6],["OR",44.4,-122],["CA",37.6,-120.9],["NV",40.9,-116.6],["ID",44.9,-115.2],["MT",46.9,-108.6],["UT",39.4,-111.8],["WY",43.4,-108],["AB",51.6,-113.6],["BC",51,-121.5]];
 const path = pts => "M"+pts.map(([la,lo])=>PX(lo,la).join(",")).join("L");
+let SEL = null, CUR = 0;
+function showPop(m,i){
+  const pop = $("pop"); if (SEL==null){ pop.hidden = true; return; }
+  const s = m.sites[SEL], d = s.days[i], home = SEL===0;
+  const status = home ? (d.wsi<4?"Mild":d.wsi<WSI_GO?"Getting cold":"Cold") : wsiWord(d.wsi,d.left);
+  const rows = [["Status",status],["Low / high",Math.round(d.lo)+"° / "+Math.round(d.hi)+"°F"],["Snow on ground",d.snowIn.toFixed(0)+" in"],["Wind",compass(d.dir)+" to "+Math.round(d.wind)+" mph"],["Severity (7+ moves birds)",d.wsi.toFixed(1)]];
+  let note;
+  if (home){ const a = m.arrive[i]; rows.push(["New birds landing", a>=.06?"Strong push":a>=.02?"Modest push":a>.005?"A trickle":"Almost none"]); note = "Your spot. This is where the birds from the other dots end up."; }
+  else { rows.push(["Birds left (model)",(d.left*100).toFixed(0)+"%"]);
+    const j = i+s.lag, send = s.w*d.dep;
+    note = send>.003 ? `Birds leaving this day should reach Minden ${j<m.n?"on "+fmtDay(m.home.days[j].date):"in "+s.lag+" day"+(s.lag===1?"":"s")}.` : d.left<.12 ? "The model has this stop already emptied, so it has few birds left to send." : `Not sending birds this day. It is ${s.lag} day${s.lag===1?"":"s"} from you when it does.`; }
+  pop.innerHTML = `<button class="x" type="button" aria-label="Close">×</button><h4>${esc(s.name)}</h4><div class="sub" style="font-size:.82rem">${fmtDay(d.date)}</div><dl>${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl><p>${note}</p>`;
+  pop.hidden = false;
+  const dot = $("map").querySelector(`.hit[data-s="${SEL}"]`), wrap = pop.parentElement.getBoundingClientRect(), r = dot.getBoundingClientRect();
+  const cx = r.left+r.width/2-wrap.left, cy = r.top+r.height/2-wrap.top, pw = pop.offsetWidth, ph = pop.offsetHeight;
+  pop.style.left = clamp(cx-pw/2, 4, wrap.width-pw-4)+"px";
+  pop.style.top = (cy-ph-18 >= 0 ? cy-ph-18 : cy+22)+"px";
+}
 function renderMap(m,i){
+  CUR = i;
   const [hx,hy] = PX(m.home.lon,m.home.lat);
   let g = LINES.map(l=>`<path class="st" d="${path(l)}"/>`).join("") + `<path class="coast" d="${path(COAST)}"/>`;
   g += STATES.map(([n,la,lo])=>{const [x,y]=PX(lo,la);return `<text class="stl" x="${x}" y="${y}" text-anchor="middle">${n}</text>`;}).join("");
@@ -684,8 +714,10 @@ function renderMap(m,i){
     g += `<circle cx="${x}" cy="${y}" r="9" fill="${empty?"var(--panel)":wsiCol(d.wsi)}" stroke="${empty?wsiCol(d.wsi):"var(--ink)"}" stroke-width="${empty?3:1}"><title>${esc(s.name)}: severity ${d.wsi.toFixed(1)}, ${wsiWord(d.wsi,d.left)}</title></circle>`;
     const t = s.lab==="w"?[-11,3,"end"] : s.lab==="n"?[0,-11,"middle"] : [11,3,"start"];
     g += `<text x="${+x+t[0]}" y="${+y+t[1]}" text-anchor="${t[2]}">${esc(s.name.split(",")[0])}</text>`;
+    if (SEL===m.sites.indexOf(s)) g += `<circle class="sel" cx="${x}" cy="${y}" r="14"/>`;
+    g += `<circle class="hit" data-s="${m.sites.indexOf(s)}" cx="${x}" cy="${y}" r="19" tabindex="0" role="button" aria-label="${esc(s.name)} details"/>`;
   }
-  g += `<path d="M${hx},${hy-9}l2.6,6 6.4,.6-4.8,4.3 1.5,6.3-5.7-3.4-5.7,3.4 1.5-6.3-4.8-4.3 6.4-.6z" fill="var(--accent)" stroke="var(--ink)" stroke-width=".8"/><text x="${+hx+12}" y="${+hy+14}" style="font-weight:600">Minden</text>`;
+  g += `<path d="M${hx},${hy-9}l2.6,6 6.4,.6-4.8,4.3 1.5,6.3-5.7-3.4-5.7,3.4 1.5-6.3-4.8-4.3 6.4-.6z" fill="var(--accent)" stroke="var(--ink)" stroke-width=".8"/><text x="${+hx+12}" y="${+hy+14}" style="font-weight:600">Minden</text>${SEL===0?`<circle class="sel" cx="${hx}" cy="${hy}" r="15"/>`:""}<circle class="hit" data-s="0" cx="${hx}" cy="${hy}" r="19" tabindex="0" role="button" aria-label="Minden details"/>`;
   $("map").innerHTML = `<defs><marker id="ah" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L6,3L0,6z" fill="var(--ink)"/></marker></defs>` + g;
   const off = i-m.t0;
   $("dayLab").textContent = fmtDay(m.home.days[i].date,true);
@@ -703,6 +735,7 @@ function renderMap(m,i){
   li.push(`Minden: low ${Math.round(h.lo)}°F, high ${Math.round(h.hi)}°F, wind from the ${compass(h.dir)} up to ${Math.round(h.wind)} mph${h.newSnow>0?", new snow":""}`);
   $("daySum").innerHTML = li.map(t=>`<li>${t}</li>`).join("");
   $("daySel").value = i;
+  showPop(m,i);
 }
 
 function renderHeat(m){
@@ -815,6 +848,11 @@ async function load(){
   loadEbird();
 }
 $("daySel").addEventListener("input", e => MODEL && renderMap(MODEL, +e.target.value));
+const pick = e => { const h = e.target.closest && e.target.closest(".hit"); if (!h || !MODEL) return; SEL = SEL===+h.dataset.s ? null : +h.dataset.s; renderMap(MODEL, CUR); e.stopPropagation(); };
+$("map").addEventListener("click", pick);
+$("map").addEventListener("keydown", e => { if (e.key==="Enter"||e.key===" "){ e.preventDefault(); pick(e); } });
+$("pop").addEventListener("click", e => { if (e.target.closest(".x")){ SEL = null; MODEL && renderMap(MODEL, CUR); } e.stopPropagation(); });
+document.addEventListener("click", () => { if (SEL!=null && MODEL){ SEL = null; renderMap(MODEL, CUR); } });
 let PLAY = null;
 const stopPlay = () => { clearInterval(PLAY); PLAY = null; $("dayPlay").textContent = "Play all days"; };
 const stepDay = n => { if (!MODEL) return; renderMap(MODEL, clamp(+$("daySel").value+n, 0, MODEL.n-1)); };
