@@ -449,9 +449,17 @@ ul.tight{margin:.6em 0 0;padding-left:1.1em} ul.tight li{margin:.5em 0}
   #week{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:0 0 12px}
   #week button{padding:6px 0;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:.72rem;color:var(--muted);background:var(--bg)}
   #week button b{font:700 1.15rem var(--display);color:var(--c)}
-  #week button.best{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+  #week button{position:relative;transition:transform .15s}
+  #week button.best::after{content:"Best";position:absolute;top:-7px;left:50%;transform:translateX(-50%);background:var(--accent);color:var(--panel);font-size:.58rem;font-weight:700;border-radius:999px;padding:0 5px;line-height:1.4}
+  #week button.cur{opacity:1;border:2px solid var(--accent);border-style:solid;background:var(--panel);box-shadow:0 2px 8px rgba(0,0,0,.25);transform:translateY(-2px)}
+  #week{padding-top:6px;order:-2}
+  #days{order:-1}
+  section.panel[data-tab="go"]{display:flex;flex-direction:column}
+  section.panel[data-tab="go"]>h2{margin-top:16px}
+  #vWhy{font-size:.88rem;line-height:1.4}
   #week button.closed{opacity:.5}
   #week button.off{opacity:.45;border-style:dashed}
+  #week button.cur.off{opacity:1;border-style:solid}
   #days{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:0 16px;gap:10px;border:0;scrollbar-width:none}
   #days::-webkit-scrollbar{display:none}
   .day{flex:0 0 86%;scroll-snap-align:center;border-radius:16px;padding:16px;min-width:0}
@@ -679,8 +687,13 @@ function renderDays(m,best){
   $("week").innerHTML = m.mornings.map((x,k)=>`<button type="button" data-k="${k}" class="${x===best?"best":""}${x.open?"":" closed"}${x.club?"":" off"}" style="--c:${x.total>=55?tone(x.total):"var(--ink)"}" aria-label="${fmtDay(x.date)}: ${x.total}, ${label(x.total)}">${k===0?"Now":fmtDay(x.date).slice(0,3)}<b>${x.total}</b></button>`).join("");
   const toCard = k => { const box = $("days"), c = box.children[k]; if (c) box.scrollTo({left:c.offsetLeft-(box.clientWidth-c.clientWidth)/2, behavior:"smooth"}); };
   $("week").querySelectorAll("button").forEach(b=>b.onclick=()=>toCard(+b.dataset.k));
+  const mark = () => { const box = $("days"), mid = box.scrollLeft+box.clientWidth/2; let k = 0, best2 = 1e9;
+    [...box.children].forEach((c,j)=>{ const dist = Math.abs(c.offsetLeft+c.clientWidth/2-mid); if (dist<best2){ best2 = dist; k = j; } });
+    $("week").querySelectorAll("button").forEach((b,j)=>b.classList.toggle("cur", j===k)); };
+  $("days").onscroll = mark;
   if (best){ const k = m.mornings.indexOf(best), box = $("days"), c = box.children[k]; if (c && box.scrollWidth>box.clientWidth) box.scrollLeft = c.offsetLeft-(box.clientWidth-c.clientWidth)/2;
     $("mbest").textContent = "Best: "+fmtDay(best.date).split(",")[0]+" "+best.total+" ›"; } else $("mbest").textContent = "No open mornings ›";
+  mark();
   $("splitLegend").innerHTML = SPLIT.map(([k,t,c])=>`<span><b style="background:${c}"></b>${t} (${PTS[k]})</span>`).join("");
 }
 
