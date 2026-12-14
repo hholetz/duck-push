@@ -680,7 +680,7 @@ function buildModel(daily, hourly){
     if (rest>=3) chips.push(["Ground rested "+(rest-1)+" days","up"]); else if (rest===1) chips.push(["Hunted the day before","dn"]);
     const top = Object.entries(from[i-1]||{}).concat(Object.entries(from[i]||{})).sort((a,b)=>b[1].v-a[1].v)[0];
     mornings.push({i, date:d.date, total, s, chips, wind, gust, dir, cloud, temp, precip, moon, streak, locked, drop, dP,
-      shoot: new Date(new Date(sr).getTime()-30*6e4), sunset:sun.sunset[i], open:inSeason(d.date), club, banked, restDays, srcs, fog, source: top&&top[1].v>.004?top[0]:null, fresh});
+      shoot: new Date(new Date(sr).getTime()-30*6e4), sunset:sun.sunset[i], open:inSeason(d.date), club, banked, restDays, srcs, fog, nightCloud, moonLight, source: top&&top[1].v>.004?top[0]:null, fresh});
   }
   return {sites, home, n, t0, arrive, from, moves, mornings};
 }
@@ -713,9 +713,15 @@ function renderVerdict(m){
   else if (best.fresh<.015) birds += " You would be hunting resident and stale birds.";
   const from = best.srcs.slice(0,3).map(z=>`<span class="src"><b>${esc(z.name)}</b> left ${D(z.left)}, ${z.landed===best.i?"lands":"landed"} ${D(z.landed)}</span>`).join("");
   const windW = best.wind==null?"":best.wind<3?"dead calm":best.wind<6?"light":best.wind<=18?"good":best.wind<=25?"strong":"too strong";
-  const dawn = (best.temp==null?"":Math.round(best.temp)+"°F, ")+(best.cloud==null?"":best.cloud>=70?"overcast":best.cloud>=30?"broken cloud":"clear")+(best.precip>=.01?", some rain or snow":"")+(best.fog?", fog":"")+(best.wind==null?"":". Wind "+compass(best.dir)+" "+Math.round(best.wind)+" mph ("+windW+")")+(best.drop>=8?". "+Math.round(best.drop)+"°F colder behind a front":"")+". Moon "+Math.round(best.moon.f*100)+"% lit";
+  const dawn = (best.temp==null?"":Math.round(best.temp)+"°F, ")+(best.cloud==null?"":best.cloud>=70?"overcast":best.cloud>=30?"broken cloud":"clear")+(best.precip>=.01?", some rain or snow":"")+(best.fog?", fog":"")+(best.wind==null?"":". Wind "+compass(best.dir)+" "+Math.round(best.wind)+" mph ("+windW+")")+(best.drop>=8?". "+Math.round(best.drop)+"°F colder behind a front":"");
+  const sky = best.nightCloud>=70?"overcast":best.nightCloud>=30?"partly cloudy":"clear", pct = Math.round(best.moon.f*100);
+  const night = best.moonLight>.5 ? `Bright night: moon ${pct}% lit under a ${sky} sky. Birds can feed in the dark, so the dawn flight may be thinner and later.`
+    : best.moonLight>.2 ? `Some moonlight: moon ${pct}% lit under a ${sky} sky. Not enough to change much.`
+    : best.moon.f>.5 ? `Dark night even with the moon ${pct}% lit, because the sky is ${sky}. Birds should roost overnight and fly hungry at first light.`
+    : `Dark night: moon only ${pct}% lit, ${sky} sky. Birds should roost overnight and fly hungry at first light.`;
   const rows = [["Birds", esc(birds)]];
   if (from) rows.push(["Came from", from]);
+  rows.push(["Night before", esc(night)]);
   rows.push(["At dawn", esc(dawn)]);
   rows.push(["Hours", "Legal shooting from "+time12(best.shoot)+(best.club==="noon"?" until the club's noon finish":" to "+time12(new Date(best.sunset)))]);
   const other = (next?"Next best club day is "+fmtDay(next.date)+" at "+next.total+". ":"")+(off?fmtDay(off.date)+" scores higher at "+off.total+" but is not a club day.":"");
@@ -735,7 +741,7 @@ function renderDays(m,best){
         <dt>Legal light</dt><dd>${time12(x.shoot)} to ${x.club==="noon"?"noon (club half day)":time12(new Date(x.sunset))}</dd>
         <dt>At dawn</dt><dd>${x.temp==null?"n/a":Math.round(x.temp)+"°F"}, ${x.cloud==null?"":x.cloud>=70?"overcast":x.cloud>=30?"broken cloud":"clear"}${x.precip>=.01?", precip":""}</dd>
         <dt>Wind</dt><dd>${x.wind==null?"n/a":compass(x.dir)+" "+Math.round(x.wind)+" mph, gusts "+Math.round(x.gust)}</dd>
-        <dt>Moon</dt><dd>${x.moon.name}, ${Math.round(x.moon.f*100)}%</dd>
+        <dt>Night before</dt><dd>${x.moonLight>.5?"Bright":x.moonLight>.2?"Some moonlight":"Dark"}: moon ${Math.round(x.moon.f*100)}%, ${x.nightCloud>=70?"overcast":x.nightCloud>=30?"partly cloudy":"clear"}</dd>
       </dl>
       ${x.club && x.banked>=.02 ? `<div class="bank"><b>${x.banked>=.06?"Strong":"Modest"} build-up waiting.</b> New birds landed on the ${x.restDays} day${x.restDays===1?"":"s"} since the club last hunted, and nobody has shot at them here.</div>` : ""}
       <div class="chips">${x.chips.map(([t,c])=>`<span class="chip ${c}">${t}</span>`).join("")}</div>
