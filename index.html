@@ -182,7 +182,7 @@ button:hover{border-color:var(--accent)}
 .daybox{border:2px solid var(--accent);border-radius:12px;padding:14px;margin-top:12px;background:var(--bg)}
 .dayhead{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;justify-content:space-between}
 .dayhead strong{font:600 1.3rem var(--display)}
-#daySum{margin:.4em 0 .8em;padding-left:1.1em} #daySum li{margin:.25em 0}
+#daySum{margin:.9em 0 0;padding-left:1.1em} #daySum li{margin:.25em 0}
 .hint{display:block;font-weight:600;color:var(--accent)}
 .dayctl{display:flex;gap:10px;align-items:center;margin-top:8px}
 .dayctl input{flex:1;min-width:0;accent-color:var(--accent);height:28px;cursor:grab}
@@ -224,23 +224,25 @@ th{color:var(--muted);font-weight:600;font-size:.88rem}
   <div class="panel" style="padding-bottom:16px" data-tab="map cold"><h2><svg class="ico"><use href="#fly"/></svg>Where is the cold pushing birds?</h2>
   <p class="sub" style="margin:.3em 0 0;max-width:none">Ducks leave a marsh when it freezes and snow covers the food. These are the stops north of you. When one turns orange, its birds head south, and some land in the Carson Valley a day or two later.</p></div>
   <div class="two">
-    <div class="panel" data-tab="map">
+    <div class="panel" data-tab="map" id="mapPanel">
       <h3 style="font-size:1.3rem">Flyway map</h3>
-      <p class="sub" style="margin:.2em 0 .6em">Dot color is how severe the weather is. Dashed orange lines are birds the model has landing at Minden that day, drawn from the stop they left one to three days earlier. The small arrow is that day's wind. The box under the map sums up the day you pick.</p>
+      <p class="sub mapnote" style="margin:.2em 0 .6em">Dot color is how severe the weather is. Dashed orange lines are birds the model has landing at Minden that day, drawn from the stop they left one to three days earlier. The small arrow is that day's wind. The box under the map sums up the day you pick.</p>
       <svg id="map" viewBox="0 0 420 500" role="img" aria-label="Map of staging areas north of Minden colored by weather severity"></svg>
       <div class="daybox">
-        <div class="dayhead"><strong id="dayLab"></strong><span class="sub" id="dayRel"></span></div>
-        <ul id="daySum"></ul>
-        <label for="daySel" class="hint">&#8596; Drag the slider, or use the buttons, to move through the days</label>
-        <div class="dayctl">
-          <button id="dayPrev" type="button" aria-label="Previous day">&#9664;</button>
-          <input id="daySel" type="range" min="0" max="21" value="14">
-          <button id="dayNext" type="button" aria-label="Next day">&#9654;</button>
+        <div class="dayctrl">
+          <div class="dayhead"><strong id="dayLab"></strong><span class="sub" id="dayRel"></span></div>
+          <label for="daySel" class="hint">&#8596; Drag the slider, or use the buttons, to move through the days</label>
+          <div class="dayctl">
+            <button id="dayPrev" type="button" aria-label="Previous day">&#9664;</button>
+            <input id="daySel" type="range" min="0" max="21" value="14">
+            <button id="dayNext" type="button" aria-label="Next day">&#9654;</button>
+          </div>
+          <div class="ticks sub"><span>14 days ago</span><span>Today</span><span>7 days ahead</span></div>
+          <div class="dayctl daybtns" style="justify-content:center"><button id="dayPlay" type="button">Play all days</button><button id="dayNow" type="button">Back to today</button></div>
         </div>
-        <div class="ticks sub"><span>14 days ago</span><span>Today</span><span>7 days ahead</span></div>
-        <div class="dayctl" style="justify-content:center"><button id="dayPlay" type="button">Play all days</button><button id="dayNow" type="button">Back to today</button></div>
+        <ul id="daySum"></ul>
       </div>
-      <div class="legend" style="margin-top:10px">
+      <div class="legend maplegend" style="margin-top:10px">
         <span><b style="background:var(--w0)"></b>Mild, birds stay put</span>
         <span><b style="background:var(--w2)"></b>Getting cold</span>
         <span><b style="background:var(--w3)"></b>Pushing birds out</span>
@@ -402,7 +404,7 @@ ul.tight{margin:.6em 0 0;padding-left:1.1em} ul.tight li{margin:.5em 0}
 #mbar,#tabs,#week{display:none}
 @media (max-width:760px){
   body{font-size:16px;padding-bottom:72px}
-  .wrap,.wrap:not(#x){margin:0;border:0;border-radius:0}
+  .wrap,.wrap:not(#x){margin:0;border:0;border-radius:0;overflow:visible}
   .panel{padding:16px}
   h2{font-size:1.4rem}
   body[data-view="go"] [data-tab]:not([data-tab~="go"]),
@@ -435,7 +437,22 @@ ul.tight{margin:.6em 0 0;padding-left:1.1em} ul.tight li{margin:.5em 0}
   .day{flex:0 0 86%;scroll-snap-align:center;border-radius:16px;padding:16px;min-width:0}
   .day.best{box-shadow:0 0 0 1px var(--line),inset 0 0 0 3px var(--accent)}
   #splitLegend{font-size:.8rem;gap:4px 12px}
-  .daybox{padding:12px}
+  .stack>[data-tab="map cold"]{order:9}
+  #mapPanel{display:flex;flex-direction:column;padding-top:0}
+  #mapPanel>h3{display:none}
+  #mapPanel .daybox{display:contents}
+  #mapPanel .dayctrl{order:1;position:sticky;top:0;z-index:4;background:var(--panel);margin:0 -16px;padding:10px 16px 8px;border-bottom:2px solid var(--accent)}
+  body[data-view="map"] #mbar{position:static}
+  #mapPanel .dayhead strong{font-size:1.15rem}
+  #mapPanel .hint{font-size:.8rem;margin-top:2px}
+  #mapPanel .dayctl{margin-top:4px}
+  #mapPanel .dayctl button{padding:6px 12px}
+  #mapPanel .ticks{font-size:.72rem;padding:0 42px}
+  #mapPanel .daybtns button{padding:3px 12px;font-size:.82rem;border-radius:999px}
+  #map{order:2;max-height:46vh;margin-top:6px}
+  #mapPanel .maplegend{order:3;font-size:.78rem;gap:3px 10px;margin-top:4px}
+  #daySum{order:4;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px 10px 30px;margin-top:10px}
+  #mapPanel .mapnote{order:5;margin-top:12px}
   #heat{min-width:560px} #heat .rl{position:sticky;left:0;background:var(--panel);z-index:1;font-size:.85rem}
   #arr{min-width:0;gap:2px} #arr .d{font-size:.6rem} #arr .tag{font-size:.6rem}
   #stTable tr:first-child{display:none}
