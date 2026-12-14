@@ -81,6 +81,7 @@ button:hover{border-color:var(--accent)}
 .vr>span{font-size:.74rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
 .vr .src{display:inline-block;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:0 10px;margin:0 6px 4px 0;font-size:.92rem;white-space:nowrap}
 .vr .src b{color:#fff}
+.fbs{display:inline-block;background:var(--c);color:#0c151b;border-radius:999px;padding:0 10px;margin-right:4px;font-weight:700;font-size:.92em}
 #err{display:none;border-color:var(--hot);color:var(--hot)}
 @media (max-width:560px){#verdict{grid-template-columns:1fr}.hero h1{font-size:2rem}}
 </style>
@@ -123,6 +124,7 @@ button:hover{border-color:var(--accent)}
 .ring span{width:52px;height:52px;border-radius:50%;background:var(--panel);display:grid;place-items:center;font:700 1.55rem var(--display)}
 .facts{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:.98rem;margin:0}
 .facts dt{color:var(--muted)} .facts dd{margin:0;font-weight:500}
+.fb{background:var(--c);color:var(--panel);border-radius:999px;padding:0 9px;margin-right:4px;font-weight:700;white-space:nowrap}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{font-size:.85rem;font-weight:600;border-radius:6px;padding:2px 9px;border:1.5px solid var(--line)}
 .chip.up{border-color:var(--accent);color:var(--accent)} .chip.dn{border-color:var(--hot);color:var(--hot)}
@@ -386,8 +388,8 @@ ul.tight{margin:.6em 0 0;padding-left:1.1em} ul.tight li{margin:.5em 0}
     <div>
       <h3>How each morning's score adds up (100 points)</h3>
       <ul>
-        <li><b>Fresh birds, up to 38:</b> the biggest part. Birds landing that day count in full. Birds from earlier days still count while nobody has hunted them, losing about 15% a day as some drift on. Each club hunt since they landed cuts what is left in half, so the first club day after a push scores highest.</li>
-        <li><b>Birds already in the valley, up to 15:</b> ducks raised or wintering locally give you a hunt even with no push. This drops if the valley freezes up or the weather gets severe enough to move them on.</li>
+        <li><b>Fresh birds, 33 to 45:</b> the biggest part, and worth more as the season goes on. Birds landing that day count in full. Birds from earlier days still count while nobody has hunted them, losing about 15% a day as some drift on. Each club hunt since they landed cuts what is left in half, so the first club day after a push scores highest.</li>
+        <li><b>Birds already in the valley, 20 down to 8:</b> local ducks give you a hunt even with no push. They count most on opening day and fade through the season as they are shot or move on. This also drops if the valley freezes up or the weather gets severe.</li>
         <li><b>Front just passed, up to 14:</b> a sharp temperature drop, rising pressure and a north wind at dawn.</li>
         <li><b>Dawn wind and sky, up to 20:</b> a 6 to 18 mph wind is best, cloud beats clear sky, a little rain or snow helps, cold helps. Fog takes points away.</li>
         <li><b>Moon, up to 3:</b> a small part. Ducks move about twice as much on bright nights, so they may feed in the dark and sit tight at dawn. It only counts against a morning when the moon is bright and the night sky is clear.</li>
@@ -417,23 +419,44 @@ ul.tight{margin:.6em 0 0;padding-left:1.1em} ul.tight li{margin:.5em 0}
 
 </div>
 <style id="mobile">
-#mbar,#tabs,#week{display:none}
+#mbar,#week{display:none}
+body[data-view="go"] [data-tab]:not([data-tab~="go"]),
+body[data-view="map"] [data-tab]:not([data-tab~="map"]),
+body[data-view="cold"] [data-tab]:not([data-tab~="cold"]),
+body[data-view="local"] [data-tab]:not([data-tab~="local"]),
+body[data-view="more"] [data-tab]:not([data-tab~="more"]){display:none!important}
+#tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#tabs svg.fill{stroke:none}
+@media (min-width:761px){
+  body{padding-top:60px}
+  #tabs{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;align-items:center;gap:6px;background:var(--panel);border-bottom:1px solid var(--line);padding:8px max(16px, calc((100vw - 1320px)/2))}
+  #tabs .brand{font:700 1.25rem var(--display);margin-right:auto;white-space:nowrap}
+  #tabs button{display:flex;align-items:center;gap:8px;border:1.5px solid transparent;background:none;border-radius:999px;padding:7px 16px;font-size:1rem;color:var(--muted)}
+  #tabs button:hover{border-color:var(--line);color:var(--ink)}
+  #tabs button.on{background:var(--accent);color:var(--panel);border-color:var(--accent)}
+  #tabs #dbest{border-color:var(--accent);color:var(--accent);margin-left:10px}
+  body[data-view="go"] #dbest{display:none}
+  .wrap{margin-top:14px}
+  .two{grid-template-columns:1fr}
+  #mapPanel{display:grid;grid-template-columns:minmax(380px,600px) 1fr;gap:6px 28px;align-items:start}
+  #mapPanel>h3,#mapPanel>.mapnote{grid-column:1/-1}
+  #mapPanel>.mapnote{max-width:none}
+  #mapPanel>.mapwrap{grid-column:1;grid-row:3/span 2}
+  #mapPanel>.daybox{grid-column:2;grid-row:3;margin-top:0}
+  #mapPanel>.maplegend{grid-column:2;grid-row:4}
+}
 @media (max-width:760px){
   body{font-size:16px;padding-bottom:72px}
   .wrap,.wrap:not(#x){margin:0;border:0;border-radius:0;overflow:visible}
   .panel{padding:16px}
   h2{font-size:1.4rem}
-  body[data-view="go"] [data-tab]:not([data-tab~="go"]),
-  body[data-view="map"] [data-tab]:not([data-tab~="map"]),
-  body[data-view="cold"] [data-tab]:not([data-tab~="cold"]),
-  body[data-view="local"] [data-tab]:not([data-tab~="local"]),
-  body[data-view="more"] [data-tab]:not([data-tab~="more"]){display:none!important}
   #mbar{display:flex;position:sticky;top:0;z-index:5;align-items:center;justify-content:space-between;gap:10px;background:var(--panel);padding:8px 16px;font-family:var(--display);font-size:1.1rem}
   body[data-view="go"] #mbar{display:none}
   #mbest{border-radius:999px;padding:4px 14px;font-size:.9rem;border-color:var(--accent);color:var(--accent)}
   #tabs{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--panel);border-top:1px solid var(--line);padding:4px 4px 8px}
   #tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:.78rem;font-weight:600;color:var(--muted);border-radius:10px}
-  #tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  #tabs svg{width:24px;height:24px}
+  #tabs .brand,#tabs #dbest{display:none}
   #tabs svg.fill{stroke:none;color:inherit}
   #tabs button.on{color:var(--accent);background:var(--bg)}
   .hero-in{min-height:0;padding:16px;gap:14px}
@@ -504,11 +527,13 @@ ul.tight{margin:.6em 0 0;padding-left:1.1em} ul.tight li{margin:.5em 0}
 }
 </style>
 <nav id="tabs" aria-label="Sections">
+  <span class="brand">Carson Valley duck push</span>
   <button type="button" data-go="go"><svg viewBox="0 0 24 24"><path d="M3 18h18M6 18a6 6 0 0 1 12 0M12 5v3M4.5 9.5l2 2M19.5 9.5l-2 2"/></svg>When</button>
   <button type="button" data-go="map"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.500-6 10-6 10z"/><circle cx="12" cy="11" r="2"/></svg>Map</button>
   <button type="button" data-go="cold"><svg viewBox="0 0 24 24"><path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9"/></svg>Cold</button>
   <button type="button" data-go="local"><svg viewBox="0 0 36 18" class="fill"><use href="#sit"/></svg>Birds</button>
   <button type="button" data-go="more"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500v.5"/></svg>More</button>
+  <button type="button" id="dbest" data-go="go">Loading…</button>
 </nav>
 <script>
 /* ---------- Settings you can edit ---------- */
@@ -538,6 +563,10 @@ const HUNT_DAYS = {3:"full", 6:"noon", 0:"full"};
 const PAST = 14, AHEAD = 8;
 const HIST = 45;     // days of weather history the bird model runs over, so a stop emptied by an earlier cold snap stays emptied
 const PTS = {push:38, base:15, front:14, dawn:20, moon:3, ice:5, crowd:5};
+// Local birds matter most at the opener and fade as they are shot or move on: 20 points on opening day down to 8 by late December.
+// Whatever they give up goes to fresh birds, so the two always add up to 53.
+const BASE_OPEN = 20, BASE_LATE = 8, FADE_DAYS = 70;
+const basePts = iso => { const d = (Date.parse(iso+"T12:00:00Z")-Date.parse(SEASON[0][0]+"T12:00:00Z"))/864e5; return BASE_OPEN-(BASE_OPEN-BASE_LATE)*clamp(d/FADE_DAYS,0,1); };
 const KEEP = .85;    // share of landed birds still around each day later, if nobody hunts them
 const HUNTED = .5;   // extra cut each time the club has hunted since those birds landed
 const WSI_GO = 7.2;             // severity where mallards start leaving
@@ -665,9 +694,10 @@ function buildModel(daily, hourly){
     const cloudPts = cloud==null?.5 : cloud>=70?1 : cloud>=30?.6 : .3;
     const wetPts = precip>.1?.6 : precip>=.01?1 : .5;
     const fog = vis < 2640;
+    const baseMax = basePts(d.date), pushMax = PTS.push+PTS.base-baseMax;
     const s = {
-      push: PTS.push*clamp(fresh/.12,0,1),
-      base: PTS.base*(locked?.4 : d.wsi>=WSI_GO?.5 : 1),   // birds that live in the valley; fewer if it freezes up or gets severe
+      push: pushMax*clamp(fresh/.12,0,1),
+      base: baseMax*(locked?.4 : d.wsi>=WSI_GO?.5 : 1),   // birds that live in the valley; fewer if it freezes up or gets severe
       front: PTS.front*(.5*clamp(drop/15,0,1) + .25*clamp(dP/8,0,1) + .25*(northerly&&wind>=5?1:0)),
       dawn: Math.max(0, PTS.dawn*(.48*windPts + .24*cloudPts + .16*wetPts + .12*(temp!=null&&temp<28?1:0)) - (fog?5:0)),
       moon: PTS.moon*(1-moonLight),
@@ -676,7 +706,7 @@ function buildModel(daily, hourly){
     };
     const total = Math.round(Object.values(s).reduce((a,b)=>a+b,0));
     const chips = [];
-    if (s.push>=PTS.push*.55) chips.push(["Fresh birds","up"]); else if (s.push<PTS.push*.12) chips.push(["No new birds","dn"]);
+    if (s.push>=pushMax*.55) chips.push(["Fresh birds","up"]); else if (s.push<pushMax*.12) chips.push(["No new birds","dn"]);
     if (drop>=8 || dP>=5) chips.push(["Behind a front","up"]);
     if (windPts===1) chips.push(["Good wind","up"]); else if (windPts<=.15) chips.push(["Dead calm","dn"]); else if (windPts===.25) chips.push(["Gale","dn"]);
     if (fog) chips.push(["Fog","dn"]);
@@ -686,7 +716,7 @@ function buildModel(daily, hourly){
     if (rest>=3) chips.push(["Ground rested "+(rest-1)+" days","up"]); else if (rest===1) chips.push(["Hunted the day before","dn"]);
     const top = Object.entries(from[i-1]||{}).concat(Object.entries(from[i]||{})).sort((a,b)=>b[1].v-a[1].v)[0];
     mornings.push({i, date:d.date, total, s, chips, wind, gust, dir, cloud, temp, precip, moon, streak, locked, drop, dP,
-      shoot: new Date(new Date(sr).getTime()-30*6e4), sunset:sun.sunset[i], open:inSeason(d.date), club, banked, restDays, srcs, fog, nightCloud, moonLight, source: top&&top[1].v>.004?top[0]:null, fresh});
+      shoot: new Date(new Date(sr).getTime()-30*6e4), sunset:sun.sunset[i], open:inSeason(d.date), club, banked, restDays, srcs, fog, nightCloud, moonLight, pushMax, baseMax, source: top&&top[1].v>.004?top[0]:null, fresh});
   }
   return {sites, home, n, t0, arrive, from, moves, mornings};
 }
@@ -721,11 +751,12 @@ function renderVerdict(m){
   const windW = best.wind==null?"":best.wind<3?"dead calm":best.wind<6?"light":best.wind<=18?"good":best.wind<=25?"strong":"too strong";
   const dawn = (best.temp==null?"":Math.round(best.temp)+"°F, ")+(best.cloud==null?"":best.cloud>=70?"overcast":best.cloud>=30?"broken cloud":"clear")+(best.precip>=.01?", some rain or snow":"")+(best.fog?", fog":"")+(best.wind==null?"":". Wind "+compass(best.dir)+" "+Math.round(best.wind)+" mph ("+windW+")")+(best.drop>=8?". "+Math.round(best.drop)+"°F colder behind a front":"");
   const sky = best.nightCloud>=70?"overcast":best.nightCloud>=30?"partly cloudy":"clear", pct = Math.round(best.moon.f*100);
-  const night = best.moonLight>.5 ? `Bright night: moon ${pct}% lit under a ${sky} sky. Birds can feed in the dark, so the dawn flight may be thinner and later.`
-    : best.moonLight>.2 ? `Some moonlight: moon ${pct}% lit under a ${sky} sky. Not enough to change much.`
-    : best.moon.f>.5 ? `Dark night even with the moon ${pct}% lit, because the sky is ${sky}. Birds should roost overnight and fly hungry at first light.`
-    : `Dark night: moon only ${pct}% lit, ${sky} sky. Birds should roost overnight and fly hungry at first light.`;
-  const rows = [["Birds", esc(birds)]];
+  const night = best.moonLight>.5 ? `Bright night: moon ${pct}% lit under a ${sky} sky. Ducks can see to fly and feed all night, so many will have eaten before you get there. Expect a thinner, later flight at first light, birds loafing through mid-morning, and more movement late in the morning or toward evening.`
+    : best.moonLight>.2 ? `Some moonlight: moon ${pct}% lit under a ${sky} sky. A little light, but not enough for much night feeding. Expect a normal flight at first light.`
+    : best.moon.f>.5 ? `Dark night even with the moon ${pct}% lit, because the sky is ${sky}. Ducks mostly sit tight on the roost in the dark and wake up hungry. Expect them to fly out to feed right at first light, the classic strong morning flight.`
+    : `Dark night: moon only ${pct}% lit, ${sky} sky. Ducks mostly sit tight on the roost in the dark and wake up hungry. Expect them to fly out to feed right at first light, the classic strong morning flight.`;
+  const fbc = best.s.push>=best.pushMax*.55?"#7fdcb0":best.s.push>=best.pushMax*.25?"#f0c96a":"#c9d3cd";
+  const rows = [["Birds", `<span class="fbs" style="--c:${fbc}">Fresh-bird score ${Math.round(best.s.push)} of ${Math.round(best.pushMax)}</span> ${esc(birds)}`]];
   if (from) rows.push(["Came from", from]);
   rows.push(["Night before", esc(night)]);
   rows.push(["At dawn", esc(dawn)]);
@@ -744,6 +775,7 @@ function renderDays(m,best){
         <div class="ring" style="--v:${x.total};--c:${tone(x.total)}"><span>${x.total}</span></div></div>
       <div class="split" title="Where the points came from">${SPLIT.map(([k2,,c])=>`<i style="width:${x.s[k2]}%;background:${c}"></i>`).join("")}</div>
       <dl class="facts">
+        <dt>Fresh birds</dt><dd><b class="fb" style="--c:${x.s.push>=x.pushMax*.55?"var(--accent)":x.s.push>=x.pushMax*.25?"var(--amber)":"var(--muted)"}">${Math.round(x.s.push)} of ${Math.round(x.pushMax)}</b> ${x.s.push>=x.pushMax*.55?"plenty":x.s.push>=x.pushMax*.25?"some":x.s.push>=x.pushMax*.08?"a few":"hardly any"}</dd>
         <dt>Legal light</dt><dd>${time12(x.shoot)} to ${x.club==="noon"?"noon (club half day)":time12(new Date(x.sunset))}</dd>
         <dt>At dawn</dt><dd>${x.temp==null?"n/a":Math.round(x.temp)+"°F"}, ${x.cloud==null?"":x.cloud>=70?"overcast":x.cloud>=30?"broken cloud":"clear"}${x.precip>=.01?", precip":""}</dd>
         <dt>Wind</dt><dd>${x.wind==null?"n/a":compass(x.dir)+" "+Math.round(x.wind)+" mph, gusts "+Math.round(x.gust)}</dd>
@@ -760,9 +792,9 @@ function renderDays(m,best){
     $("week").querySelectorAll("button").forEach((b,j)=>b.classList.toggle("cur", j===k)); };
   $("days").onscroll = mark;
   if (best){ const k = m.mornings.indexOf(best), box = $("days"), c = box.children[k]; if (c && box.scrollWidth>box.clientWidth) box.scrollLeft = c.offsetLeft-(box.clientWidth-c.clientWidth)/2;
-    $("mbest").textContent = "Best: "+fmtDay(best.date).split(",")[0]+" "+best.total+" ›"; } else $("mbest").textContent = "No open mornings ›";
+    $("mbest").textContent = $("dbest").textContent = "Best: "+fmtDay(best.date).split(",")[0]+" "+best.total+" ›"; } else $("mbest").textContent = $("dbest").textContent = "No open mornings ›";
   mark();
-  $("splitLegend").innerHTML = SPLIT.map(([k,t,c])=>`<span><b style="background:${c}"></b>${t} (${PTS[k]})</span>`).join("");
+  $("splitLegend").innerHTML = SPLIT.map(([k,t,c])=>`<span><b style="background:${c}"></b>${t} (${k==="push"?Math.round(m.mornings[0].pushMax):k==="base"?Math.round(m.mornings[0].baseMax):PTS[k]})</span>`).join("");
 }
 
 /* Map: plain lat/lon projection of the interior Pacific Flyway. */
@@ -993,7 +1025,7 @@ $("dayPlay").addEventListener("click", () => {
 });
 $("refresh").addEventListener("click", load);
 $("ebSave").addEventListener("click", () => { const v = $("ebKey").value.trim(); if (!v) return; try{localStorage.setItem("ebirdKey",v);}catch(e){} loadEbird(); });
-const setView = v => { document.body.dataset.view = v; document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.go===v)); window.scrollTo(0,0); if (MODEL && v==="cold") renderHeat(MODEL); };
+const setView = v => { document.body.dataset.view = v; document.querySelectorAll("#tabs button:not(#dbest)").forEach(b=>b.classList.toggle("on", b.dataset.go===v)); window.scrollTo(0,0); if (MODEL && v==="cold") renderHeat(MODEL); };
 document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.go)));
 setView("go");
 load(); setInterval(load, 30*60*1000);
