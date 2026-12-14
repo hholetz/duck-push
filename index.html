@@ -368,7 +368,7 @@ ul.tight{margin:.6em 0 0;padding-left:1.1em} ul.tight li{margin:.5em 0}
     <div>
       <h3>Where the numbers come from</h3>
       <ul>
-        <li><b>Weather:</b> the past 14 days and the 7-day forecast for Minden and ten duck stops to the north, from the free Open-Meteo weather service.</li>
+        <li><b>Weather:</b> the past 45 days and the 7-day forecast for Minden and ten duck stops to the north, from the free Open-Meteo weather service.</li>
         <li><b>Bird counts:</b> what birders logged on eBird in the past 7 days near Minden and at Stillwater.</li>
         <li><b>River flow:</b> the USGS gauges on the Carson River.</li>
         <li><b>Moon and legal light:</b> calculated from the date and sunrise time.</li>
@@ -535,6 +535,7 @@ const SEASON = [["2026-10-17","2027-01-03"],["2027-01-06","2027-01-31"]];
 // Days the club hunts: 0 = Sunday ... 6 = Saturday. "noon" ends the hunt at 12:00.
 const HUNT_DAYS = {3:"full", 6:"noon", 0:"full"};
 const PAST = 14, AHEAD = 8;
+const HIST = 45;     // days of weather history the bird model runs over, so a stop emptied by an earlier cold snap stays emptied
 const PTS = {push:38, base:15, front:14, dawn:20, moon:3, ice:5, crowd:5};
 const KEEP = .85;    // share of landed birds still around each day later, if nobody hunts them
 const HUNTED = .5;   // extra cut each time the club has hunted since those birds landed
@@ -611,11 +612,14 @@ function routeBirds(sites, n){
 
 function buildModel(daily, hourly){
   const sites = daily.map((x,i) => ({...SITES[i], days:analyseSite(x.daily)}));
+  const full = routeBirds(sites, sites[0].days.length), cut = Math.max(0, sites[0].days.length-(PAST+AHEAD));
+  sites.forEach(z => z.days = z.days.slice(cut));            // model ran on the long history; the page shows the last weeks
   const home = sites[0], n = home.days.length;
   const t0 = home.days.findIndex(d => d.date === todayISO());
-  const {arrive, from, moves} = routeBirds(sites, n);
+  const arrive = full.arrive.slice(cut), moves = full.moves.slice(cut);
+  const from = full.from.slice(cut).map(o => Object.fromEntries(Object.entries(o).map(([k,v]) => [k, {v:v.v, left:v.left-cut}])));
   const H = hourly.hourly, hIdx = {}; H.time.forEach((t,i)=>hIdx[t]=i);
-  const sun = daily[0].daily;
+  const sun = {sunrise:daily[0].daily.sunrise.slice(cut), sunset:daily[0].daily.sunset.slice(cut)};
   const mornings = [];
   for (let i=Math.max(t0,0); i<n; i++){
     const d = home.days[i], prev = home.days[i-1]||d, prev2 = home.days[i-2]||prev;
@@ -831,7 +835,7 @@ function renderMap(m,i){
   const chips = (list,c) => list.map(n=>`<span class="sc" style="--c:${c}">${esc(n)}</span>`).join("");
   const push = (grp["Pushing"]||[]).concat(grp["Freeze-out"]||[]);
   const hold = (grp["Holding"]||[]).concat(grp["Cooling"]||[]);
-  const short = z => z.name.split(",")[0], dayName = k => k<m.n ? fmtDay(m.home.days[k].date).split(",")[0] : "after this forecast";
+  const short = z => z.name.split(",")[0], dayName = k => k<0 ? "earlier" : k<m.n ? fmtDay(m.home.days[k].date).split(",")[0] : "after this forecast";
   const land = Object.entries(m.from[i]||{}).filter(([,o])=>o.v>.003).sort((p,q)=>q[1].v-p[1].v).map(([nm,o])=>`${nm.split(",")[0]} on ${dayName(o.left)}`);
   const going = m.sites.slice(1).filter(s=>s.days[i].push>.03).map(s=>`${short(s)}, reaches you ${dayName(i+s.fly)}`);
   const passing = m.sites.slice(1).filter(s=>s.days[i].push<=.03 && s.days[i].pass>.03).map(s=>`${short(s)} → ${s.to.map(t=>t[0]).join(", ")}`);
@@ -952,7 +956,7 @@ let MODEL = null;
 async function load(){
   $("err").style.display = "none";
   const common = `&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=${encodeURIComponent(TZ)}`;
-  const u1 = `https://api.open-meteo.com/v1/forecast?latitude=${SITES.map(s=>s.lat)}&longitude=${SITES.map(s=>s.lon)}&daily=temperature_2m_max,temperature_2m_min,snowfall_sum,snow_depth_max,precipitation_sum,wind_speed_10m_max,wind_direction_10m_dominant,sunrise,sunset&past_days=${PAST}&forecast_days=${AHEAD}${common}`;
+  const u1 = `https://api.open-meteo.com/v1/forecast?latitude=${SITES.map(s=>s.lat)}&longitude=${SITES.map(s=>s.lon)}&daily=temperature_2m_max,temperature_2m_min,snowfall_sum,snow_depth_max,precipitation_sum,wind_speed_10m_max,wind_direction_10m_dominant,sunrise,sunset&past_days=${HIST}&forecast_days=${AHEAD}${common}`;
   const u2 = `https://api.open-meteo.com/v1/forecast?latitude=${SITES[0].lat}&longitude=${SITES[0].lon}&hourly=temperature_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,pressure_msl,precipitation,visibility&past_days=2&forecast_days=${AHEAD}${common}`;
   try{
     const [daily,hourly,flows] = await Promise.all([fetch(u1).then(r=>{if(!r.ok)throw new Error("weather service returned "+r.status);return r.json();}), fetch(u2).then(r=>r.json()), loadFlows()]);
