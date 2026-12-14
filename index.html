@@ -70,13 +70,17 @@ button:hover{border-color:var(--accent)}
 .hero .sub{text-shadow:0 1px 6px rgba(0,0,0,.6)}
 .hmeta{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .hmeta .pill{background:rgba(9,17,23,.55)}
-#verdict{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;max-width:640px;margin-top:auto;
+#verdict{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;max-width:760px;margin-top:auto;
   background:rgba(9,17,23,.74);border:1px solid rgba(255,255,255,.18);border-left:6px solid var(--accent);border-radius:12px;padding:18px 20px;backdrop-filter:blur(3px)}
 #verdict .eyebrow{font-size:.85rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 #verdict .big{font:700 4.4rem/1 var(--display);text-align:center}
 #verdict .lab{font:600 1.05rem var(--display);text-align:center}
 #verdict h3{font-size:1.65rem;line-height:1.2}
-#vWhy{margin:.4em 0 0;font-size:1.02rem;color:#e3e9e4}
+#vWhy{margin:.6em 0 0;font-size:1rem;color:#e3e9e4;display:flex;flex-direction:column;gap:7px}
+.vr{display:grid;grid-template-columns:6.2em 1fr;gap:10px;align-items:baseline}
+.vr>span{font-size:.74rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
+.vr .src{display:inline-block;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:0 10px;margin:0 6px 4px 0;font-size:.92rem;white-space:nowrap}
+.vr .src b{color:#fff}
 #err{display:none;border-color:var(--hot);color:var(--hot)}
 @media (max-width:560px){#verdict{grid-template-columns:1fr}.hero h1{font-size:2rem}}
 </style>
@@ -95,7 +99,7 @@ button:hover{border-color:var(--accent)}
     </header>
     <div id="verdict" aria-live="polite">
       <div><div class="big" id="vScore">–</div><div class="lab" id="vLabel"></div></div>
-      <div><div class="eyebrow">The short answer</div><h3 id="vHead">Reading the flyway…</h3><p id="vWhy"></p></div>
+      <div><div class="eyebrow">The short answer</div><h3 id="vHead">Reading the flyway…</h3><div id="vWhy"></div></div>
     </div>
   </div>
 </section>
@@ -444,7 +448,12 @@ ul.tight{margin:.6em 0 0;padding-left:1.1em} ul.tight li{margin:.5em 0}
   #days{order:-1}
   section.panel[data-tab="go"]{display:flex;flex-direction:column}
   section.panel[data-tab="go"]>h2{margin-top:16px}
-  #vWhy{font-size:.88rem;line-height:1.4}
+  #vWhy{font-size:.86rem;line-height:1.35;gap:6px}
+  .vr{grid-template-columns:1fr;gap:0}
+  .vr .src{font-size:.82rem;white-space:normal}
+  #verdict{grid-template-columns:1fr;gap:8px}
+  #verdict>div:first-child{display:flex;align-items:baseline;gap:10px}
+  #verdict .big{font-size:2.6rem}
   #week button.closed{opacity:.5}
   #week button.off{opacity:.45;border-style:dashed}
   #week button.cur.off{opacity:1;border-style:solid}
@@ -591,6 +600,11 @@ function buildModel(daily, hourly){
       fresh += part;
       if (k>0 && counting){ banked += part; restDays = k; }       // landed after the last club hunt, never hunted
     }
+    const srcs = []; { let h2 = 0;
+      for (let k=0; k<=4 && i-k>=0; k++){ if (k>0 && isClub(i-k)) h2++;
+        for (const [nm,v] of Object.entries(from[i-k]||{})){ const st = sites.find(z=>z.name===nm), val = v*Math.pow(KEEP,k)*Math.pow(HUNTED,h2);
+          if (val>.003) srcs.push({name:nm.split(",")[0], val, landed:i-k, left:i-k-st.lag, hunted:h2>0}); } }
+      srcs.sort((a,b)=>b.val-a.val); }
     const sr = sun.sunrise[i], srH = +sr.slice(11,13), srM = +sr.slice(14,16);
     const idx = []; for (let h=srH-1; h<=srH+3; h++){ const k = hIdx[d.date+"T"+String(h).padStart(2,"0")+":00"]; if (k!=null) idx.push(k); }
     const avg = key => idx.length ? idx.reduce((a,k)=>a+(H[key][k]??0),0)/idx.length : null;
@@ -634,7 +648,7 @@ function buildModel(daily, hourly){
     if (rest>=3) chips.push(["Ground rested "+(rest-1)+" days","up"]); else if (rest===1) chips.push(["Hunted the day before","dn"]);
     const top = Object.entries(from[i-1]||{}).concat(Object.entries(from[i]||{})).sort((a,b)=>b[1]-a[1])[0];
     mornings.push({i, date:d.date, total, s, chips, wind, gust, dir, cloud, temp, precip, moon, streak, locked, drop, dP,
-      shoot: new Date(new Date(sr).getTime()-30*6e4), sunset:sun.sunset[i], open:inSeason(d.date), club, banked, restDays, source: top&&top[1]>.004?top[0]:null, fresh});
+      shoot: new Date(new Date(sr).getTime()-30*6e4), sunset:sun.sunset[i], open:inSeason(d.date), club, banked, restDays, srcs, fog, source: top&&top[1]>.004?top[0]:null, fresh});
   }
   return {sites, home, n, t0, arrive, mornings};
 }
@@ -657,16 +671,24 @@ function renderVerdict(m){
   $("vScore").textContent = best.total; $("vLabel").textContent = label(best.total)+", "+call(best.total);
   $("verdict").style.borderLeftColor = tone(best.total);
   $("vHead").textContent = "Best club day ahead: " + fmtDay(best.date,true) + (best.club==="noon"?" (half day)":"");
-  const why = [];
-  if (best.banked>=.02) why.push("birds that landed over the "+best.restDays+" day"+(best.restDays===1?"":"s")+" before have not been hunted on club ground yet"+(best.source?" (mostly out of "+best.source+")":""));
-  else if (best.s.push>=PTS.push*.4) why.push("the model has new birds arriving" + (best.source?", mostly out of "+best.source:""));
-  else why.push("no real push from the north is showing, so you are hunting resident and stale birds");
-  if (best.drop>=8) why.push("temperatures drop "+Math.round(best.drop)+"°F behind a front");
-  if (best.wind!=null) why.push("dawn wind "+compass(best.dir)+" "+Math.round(best.wind)+" mph");
-  why.push("moon "+Math.round(best.moon.f*100)+"% lit");
   const next = pool.filter(x=>x!==best).sort((a,b)=>b.total-a.total)[0];
   const off = m.mornings.filter((x,k)=>x.open && !x.club && x.total>best.total && !(k===0 && nowH>=11)).sort((a,b)=>b.total-a.total)[0];
-  $("vWhy").textContent = why.join("; ")+". Legal shooting starts "+time12(best.shoot)+(best.club==="noon"?", club hunt ends at noon":"")+"."+(next?" Next best club day: "+fmtDay(next.date)+" at "+next.total+".":"")+(off?" "+fmtDay(off.date)+" scores higher ("+off.total+") but is not a club day.":"");
+  const D = k => k>=0 && k<m.n ? fmtDay(m.home.days[k].date).split(",")[0] : "earlier";
+  const lvl = best.fresh>=.09?"Plenty of new birds" : best.fresh>=.04?"A fair number of new birds" : best.fresh>=.015?"A few new birds" : "Hardly any new birds";
+  let birds = lvl+" in the valley.";
+  if (best.banked>=.02) birds += " Most landed over the "+best.restDays+" day"+(best.restDays===1?"":"s")+" since the club last hunted, so nobody has shot at them here.";
+  else if (best.fresh>=.015 && best.srcs.some(z=>z.hunted)) birds += " Some have already been hunted on a club day.";
+  else if (best.fresh<.015) birds += " You would be hunting resident and stale birds.";
+  const from = best.srcs.slice(0,3).map(z=>`<span class="src"><b>${esc(z.name)}</b> left ${D(z.left)}, ${z.landed===best.i?"lands":"landed"} ${D(z.landed)}</span>`).join("");
+  const windW = best.wind==null?"":best.wind<3?"dead calm":best.wind<6?"light":best.wind<=18?"good":best.wind<=25?"strong":"too strong";
+  const dawn = (best.temp==null?"":Math.round(best.temp)+"°F, ")+(best.cloud==null?"":best.cloud>=70?"overcast":best.cloud>=30?"broken cloud":"clear")+(best.precip>=.01?", some rain or snow":"")+(best.fog?", fog":"")+(best.wind==null?"":". Wind "+compass(best.dir)+" "+Math.round(best.wind)+" mph ("+windW+")")+(best.drop>=8?". "+Math.round(best.drop)+"°F colder behind a front":"")+". Moon "+Math.round(best.moon.f*100)+"% lit";
+  const rows = [["Birds", esc(birds)]];
+  if (from) rows.push(["Came from", from]);
+  rows.push(["At dawn", esc(dawn)]);
+  rows.push(["Hours", "Legal shooting from "+time12(best.shoot)+(best.club==="noon"?" until the club's noon finish":" to "+time12(new Date(best.sunset)))]);
+  const other = (next?"Next best club day is "+fmtDay(next.date)+" at "+next.total+". ":"")+(off?fmtDay(off.date)+" scores higher at "+off.total+" but is not a club day.":"");
+  if (other) rows.push(["Other days", esc(other)]);
+  $("vWhy").innerHTML = rows.map(([k,v])=>`<div class="vr"><span>${k}</span><div>${v}</div></div>`).join("");
   return best;
 }
 
