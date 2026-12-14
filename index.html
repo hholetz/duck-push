@@ -232,7 +232,7 @@ th{color:var(--muted);font-weight:600;font-size:.88rem}
   <div class="two">
     <div class="panel" data-tab="map" id="mapPanel">
       <h3 style="font-size:1.3rem">Flyway map</h3>
-      <p class="sub mapnote" style="margin:.2em 0 .6em">Dot color is how severe the weather is. Birds move south one stop at a time. An orange duck marker is a flock taking off from a cold stop; the next day an arrow shows where it landed. It waits there until that stop turns cold too. Green arrows are birds reaching Minden. The small black arrow is that day's wind. The box under the map sums up the day you pick.</p>
+      <p class="sub mapnote" style="margin:.2em 0 .6em">Dot color is how severe the weather is. Cold in the far north starts birds moving. An orange duck marker is a flock taking off; the next day an arrow shows where it landed. At a mild stop about half settle and the rest keep coming. Green arrows are birds reaching Minden. The small black arrow is that day's wind. The box under the map sums up the day you pick.</p>
       <div class="mapwrap"><svg id="map" viewBox="0 0 420 500" role="img" aria-label="Map of staging areas north of Minden colored by weather severity"></svg><div id="pop" hidden></div><div class="taphint sub">Tap a dot for that stop's details</div></div>
       <div class="daybox">
         <div class="dayctrl">
@@ -378,8 +378,8 @@ ul.tight{margin:.6em 0 0;padding-left:1.1em} ul.tight li{margin:.5em 0}
       <ul>
         <li><b>Step 1:</b> each stop gets a daily coldness number. It goes up when it is below freezing, when snow is on the ground, and the longer both last.</li>
         <li><b>Step 2:</b> once that number passes about 7, the page assumes ducks start leaving that stop. The colder it gets, the faster they leave, until the stop is empty.</li>
-        <li><b>Step 3:</b> those birds fly one day to the next stops south and wait there. If that stop is mild they stay. If it is cold too they keep going the next day.</li>
-        <li><b>Step 4:</b> Minden only gets birds from its nearest neighbours: Stillwater, Honey Lake and a small share from Klamath. Birds from Alberta or Montana reach you only after the cold has pushed them through every stop in between.</li>
+        <li><b>Step 3:</b> those birds fly one day to the next stops south. If that stop is cold they all keep going. If it is mild, about half settle and half keep coming, because birds on the move tend to keep moving.</li>
+        <li><b>Step 4:</b> the far north holds the most birds, so cold up there matters most. A big push out of Alberta or Montana works its way down to the valley over three or four days, thinning out at each stop, even when the marshes near you stay open.</li>
       </ul>
     </div>
     <div>
@@ -515,9 +515,9 @@ const TZ = "America/Los_Angeles";
 // to = where its birds go next when cold pushes them out, and what share goes there (the rest leave for other flyways).
 const SITES = [
   {name:"Minden",            lat:39.05,  lon:-119.75},   // north end of the Carson Valley, rounded on purpose
-  {name:"Brooks, Alberta",   lat:50.56,  lon:-111.90, lab:"e", pop:1,   hops:4, to:[["Freezout Lake",.6],["Columbia Basin",.2]]},
-  {name:"Freezout Lake, MT", lat:47.67,  lon:-112.03, lab:"e", pop:1,   hops:3, to:[["Snake River",.5],["Bear River",.3]]},
-  {name:"Columbia Basin, WA",lat:47.13,  lon:-119.28, lab:"e", pop:2,   hops:2, to:[["Malheur",.3],["Summer Lake",.2],["Klamath Basin",.3]]},
+  {name:"Brooks, Alberta",   lat:50.56,  lon:-111.90, lab:"e", pop:4,   hops:4, to:[["Freezout Lake",.6],["Columbia Basin",.2]]},
+  {name:"Freezout Lake, MT", lat:47.67,  lon:-112.03, lab:"e", pop:2,   hops:3, to:[["Snake River",.5],["Bear River",.3]]},
+  {name:"Columbia Basin, WA",lat:47.13,  lon:-119.28, lab:"e", pop:3,   hops:2, to:[["Malheur",.3],["Summer Lake",.2],["Klamath Basin",.3]]},
   {name:"Snake River, ID",   lat:43.56,  lon:-116.66, lab:"e", pop:1.5, hops:2, to:[["Malheur",.3],["Bear River",.2],["Stillwater",.3]]},
   {name:"Malheur, OR",       lat:43.27,  lon:-118.84, lab:"n", pop:1,   hops:2, to:[["Summer Lake",.2],["Honey Lake",.2],["Stillwater",.4]]},
   {name:"Summer Lake, OR",   lat:42.97,  lon:-120.77, lab:"w", pop:.7,  hops:2, to:[["Klamath Basin",.4],["Honey Lake",.4]]},
@@ -526,7 +526,8 @@ const SITES = [
   {name:"Honey Lake, CA",    lat:40.30,  lon:-120.38, lab:"w", pop:.5,  hops:1, to:[["Minden",.4],["Stillwater",.2]]},
   {name:"Stillwater, NV",    lat:39.53,  lon:-118.50, lab:"e", pop:1,   hops:1, to:[["Minden",.4]]}
 ];
-const SCALE = .25;   // turns birds reaching Minden into the arrival index used by the score
+const SCALE = .3;    // turns birds reaching Minden into the arrival index used by the score
+const THRU = .5;     // share of birds arriving at a mild stop that keep heading south the next day anyway
 // Nevada Northwest Zone duck season, 2026-27. Confirm with NDOW each year.
 const SEASON = [["2026-10-17","2027-01-03"],["2027-01-06","2027-01-31"]];
 // Days the club hunts: 0 = Sunday ... 6 = Saturday. "noon" ends the hunt at 12:00.
@@ -579,8 +580,9 @@ function analyseSite(d){
   return out;
 }
 
-/* Stepping stones: birds pushed out of a cold stop fly one day to the next stops south and wait there.
-   They only move again when that stop turns cold. Minden is fed by its nearest neighbours. */
+/* Stepping stones with momentum: cold in the far north starts birds moving. Each day they fly to the next stops south.
+   At a mild stop about half settle and half keep going; at a cold stop they all keep going. Minden is fed through its neighbours,
+   so a big northern push reaches the valley in a few days even when the nearby marshes stay open. */
 function routeBirds(sites, n){
   const leave = w => clamp((w-4)/16, 0, .5), up = sites.slice(1);
   const by = {}; sites.forEach(s => by[s.name.split(",")[0]] = s);
@@ -590,9 +592,10 @@ function routeBirds(sites, n){
   const step = (i, rec) => {
     const next = new Map();
     for (const s of up){
-      const got = inc.get(s)||0; s.r += got;
-      const d = s.days[i], out = s.r*leave(d.wsi); s.r -= out;
-      if (rec){ d.got = got/s.pop; d.dep = out/s.pop; d.left = s.r/s.pop; }
+      const got = inc.get(s)||0, pass = got*THRU;      // birds on the move keep some momentum: part of each arriving flock carries on
+      s.r += got - pass;
+      const d = s.days[i], push = s.r*leave(d.wsi), out = push + pass; s.r -= push;
+      if (rec){ d.got = got/s.pop; d.push = push/s.pop; d.pass = pass/s.pop; d.dep = out/s.pop; d.left = s.r/s.pop; }
       for (const [tn,share] of s.to){
         const t = by[tn], v = out*share; if (!(v>0)) continue;
         if (t===sites[0]){ if (rec && i+1<n){ arrive[i+1] += v*SCALE; from[i+1][s.name] = (from[i+1][s.name]||0) + v*SCALE; } }
@@ -768,7 +771,8 @@ function showPop(m,i){
   if (home){ const a = m.arrive[i]; rows.push(["New birds landing", a>=.06?"Strong push":a>=.02?"Modest push":a>.005?"A trickle":"Almost none"]); note = "Your spot. This is where the birds from the other dots end up."; }
   else { rows.push(["Birds holding", Math.round(d.left*100)+"% of usual"]);
     const next = s.to.map(t=>t[0]).join(" and ");
-    note = d.dep>.03 ? `Cold is pushing birds out. They head for ${next} and land there ${i+1<m.n?"on "+fmtDay(m.home.days[i+1].date):"the next day"}.`
+    note = d.push>.03 ? `Cold is pushing birds out. They head for ${next} and land there ${i+1<m.n?"on "+fmtDay(m.home.days[i+1].date):"the next day"}.`
+      : d.pass>.03 ? `Mild here, so about half the birds arriving from the north settle and the rest carry on toward ${next}.`
       : d.left<.12 ? "The model has this stop emptied out, so it has few birds left to send."
       : d.got>.03 ? `Birds from further north landed here and are holding while it stays mild. When it turns cold they head for ${next}.`
       : `Mild enough that birds are staying put. When it turns cold they head for ${next}.`;
@@ -786,7 +790,7 @@ function renderMap(m,i){
   let g = LINES.map(l=>`<path class="st" d="${path(l)}"/>`).join("") + `<path class="coast" d="${path(COAST)}"/>`;
   g += STATES.map(([n,la,lo])=>{const [x,y]=PX(lo,la);return `<text class="stl" x="${x}" y="${y}" text-anchor="middle">${n}</text>`;}).join("");
   g += `<path d="M396,40 v-26 m-6,8 l6,-8 6,8" fill="none" stroke="var(--muted)" stroke-width="1.5"/><text x="396" y="54" text-anchor="middle" class="stl">N</text>`;
-  const big = mv => mv.v > (mv.home ? .003 : .03), wide = mv => clamp(mv.home ? mv.v*90 : mv.v*9, 1.2, 6).toFixed(1);
+  const big = mv => mv.v > (mv.home ? .003 : .06), wide = mv => clamp(mv.home ? mv.v*90 : mv.v*9, 1.2, 6).toFixed(1);
   const curve = (mv, t) => { const [x,y] = PX(mv.a.lon,mv.a.lat).map(Number), [X,Y] = PX(mv.b.lon,mv.b.lat).map(Number), cx = (x+X)/2-10, cy = (y+Y)/2;
     const ax = x+(cx-x)*t, ay = y+(cy-y)*t, bx = (1-t)*(1-t)*x+2*(1-t)*t*cx+t*t*X, by = (1-t)*(1-t)*y+2*(1-t)*t*cy+t*t*Y;
     return {full:`M${x},${y}Q${cx},${cy} ${X},${Y}`, part:`M${x},${y}Q${ax.toFixed(1)},${ay.toFixed(1)} ${bx.toFixed(1)},${by.toFixed(1)}`, bx, by}; };
@@ -819,12 +823,14 @@ function renderMap(m,i){
   const hold = (grp["Holding"]||[]).concat(grp["Cooling"]||[]);
   const short = z => z.name.split(",")[0], dayName = k => k<m.n ? fmtDay(m.home.days[k].date).split(",")[0] : "after this forecast";
   const land = Object.entries(m.from[i]||{}).filter(([,v])=>v>.003).sort((p,q)=>q[1]-p[1]).map(([nm])=>`${nm.split(",")[0]} on ${i>0?dayName(i-1):"the day before"}`);
-  const going = m.sites.slice(1).filter(s=>s.days[i].dep>.03).map(s=>`${short(s)} → ${s.to.map(t=>t[0]).join(", ")}`);
-  const stacked = m.sites.slice(1).filter(s=>s.days[i].left>=1.15 && s.days[i].dep<=.03).map(s=>`${short(s)} ${Math.round(s.days[i].left*100)}%`);
+  const going = m.sites.slice(1).filter(s=>s.days[i].push>.03).map(s=>`${short(s)} → ${s.to.map(t=>t[0]).join(", ")}`);
+  const passing = m.sites.slice(1).filter(s=>s.days[i].push<=.03 && s.days[i].pass>.03).map(s=>`${short(s)} → ${s.to.map(t=>t[0]).join(", ")}`);
+  const stacked = m.sites.slice(1).filter(s=>s.days[i].left>=1.15 && s.days[i].push<=.03).map(s=>`${short(s)} ${Math.round(s.days[i].left*100)}%`);
   const lv = a>=.06?["Strong push","var(--accent)"] : a>=.02?["Modest push","var(--amber)"] : a>.005?["A trickle","var(--muted)"] : ["Almost none","var(--muted)"];
   const rows = [];
   rows.push([lv[1], off===0?"Landing at Minden now":off<0?"Landed at Minden this day":"Landing at Minden this day", `<b class="hl" style="--c:${lv[1]}">${lv[0]}</b>`, land.length ? "These birds left " + chips(land,"var(--accent)") : "No new birds arriving"]);
-  rows.push([going.length?"var(--hot)":"var(--muted)", off===0?"On the move: leaving the cold now":"On the move: leaving the cold this day", going.length ? `<b class="hl" style="--c:var(--hot)">${going.length} stop${going.length===1?"":"s"}</b>` : `<b class="hl" style="--c:var(--muted)">None</b>`, going.length ? chips(going,"var(--hot)") + " They land at the next stop tomorrow and wait there unless it is cold too" : "No stop is cold enough to push birds south"]);
+  rows.push([going.length?"var(--hot)":"var(--muted)", off===0?"On the move: leaving the cold now":"On the move: leaving the cold this day", going.length ? `<b class="hl" style="--c:var(--hot)">${going.length} stop${going.length===1?"":"s"}</b>` : `<b class="hl" style="--c:var(--muted)">None</b>`, going.length ? chips(going,"var(--hot)") + " They land at the next stop tomorrow. About half settle there if it is mild and the rest keep coming" : "No stop is cold enough to push birds south"]);
+  if (passing.length) rows.push(["var(--hot)", "Passing through on the way south", `<b class="hl" style="--c:var(--hot)">${passing.length} stop${passing.length===1?"":"s"}</b>`, chips(passing,"var(--hot)") + " Northern birds that landed here and are carrying on"]);
   if (stacked.length) rows.push(["var(--amber)", "Stacked up, waiting for cold", `<b class="hl" style="--c:var(--amber)">${stacked.length}</b>`, chips(stacked,"var(--amber)") + " of their usual birds. These move when that stop freezes"]);
   if (grp["Building"]) rows.push(["var(--amber)", "Getting cold", `<b class="hl" style="--c:var(--amber)">${grp["Building"].length}</b>`, chips(grp["Building"],"var(--amber)")]);
   if (hold.length) rows.push(["var(--muted)", "Mild, birds staying put", `<b class="hl" style="--c:var(--muted)">${hold.length}</b>`, chips(hold,"var(--muted)")]);
