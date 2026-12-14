@@ -301,6 +301,11 @@ th{color:var(--muted);font-weight:600;font-size:.88rem}
 .three{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1px;background:var(--line)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
 .tile{background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:12px 16px;display:flex;flex-direction:column;gap:2px}
+.tile{--c:var(--muted);border-left:6px solid var(--c)}
+.tile.good{--c:var(--accent)} .tile.bad{--c:var(--hot)} .tile.info{--c:var(--ice)}
+.tile .st{display:flex;align-items:center;gap:6px;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--c);margin-bottom:4px}
+.tile .st i{font-style:normal;width:20px;height:20px;border-radius:50%;background:var(--c);color:var(--panel);display:grid;place-items:center;font-size:.85rem;line-height:1}
+.tilekey{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.85rem;color:var(--muted);margin-top:10px}
 .tile span{color:var(--muted);font-size:.9rem;font-weight:600}
 .tile strong{font:600 1.45rem/1.2 var(--display)}
 .tile small{color:var(--muted);font-size:.85rem}
@@ -331,6 +336,7 @@ ul.tight{margin:.6em 0 0;padding-left:1.1em} ul.tight li{margin:.5em 0}
 <section class="three">
   <div class="panel reedy" data-tab="local">
     <h2><svg class="ico"><use href="#sit"/></svg>What is it like in Minden?</h2>
+    <div class="tilekey"><span><b style="color:var(--accent)">✓ Helps</b> the hunt</span><span><b>– Neutral</b></span><span><b style="color:var(--hot)">! Hurts</b> the hunt</span><span><b style="color:var(--ice)">i Info</b> only</span></div>
     <div class="tiles" id="local"></div>
     <p class="note" id="localNote"></p>
   </div>
@@ -820,12 +826,17 @@ function renderHeat(m){
 
 function renderLocal(m,flows){
   const d = m.home.days[m.t0], x = m.mornings[0];
-  const rows = [["Low / high today", Math.round(d.lo)+"° / "+Math.round(d.hi)+"°F",""],["Hard-freeze nights in a row", x.streak, "below 25°F"],
-    ["Still water", x.locked?"Likely locked up":x.streak>=2?"Skim ice, edges freezing":"Open",""],["Weather severity", d.wsi.toFixed(1), "7+ moves birds on"],
-    ["Moon tonight", Math.round(x.moon.f*100)+"% lit", x.moon.name]];
-  (flows||[]).forEach(f=>rows.push([f.name, f.cfs+" cfs", "river flow"]));
-  if (!(flows||[]).length) rows.push(["Carson River flow","Not available","use the gauge link"]);
-  $("local").innerHTML = rows.map(([k,v,h])=>`<div class="tile"><span>${esc(k)}</span><strong>${esc(v)}</strong>${h?`<small>${esc(h)}</small>`:""}</div>`).join("");
+  const G = "good", N = "neutral", B = "bad", I = "info";
+  const rows = [
+    ["Low / high today", Math.round(d.lo)+"° / "+Math.round(d.hi)+"°F", d.lo<28?"Cold, birds need to feed":d.lo>=40?"Warm, birds loaf":"", d.lo<28?G:d.lo>=40?B:N],
+    ["Hard-freeze nights in a row", x.streak, "below 25°F", x.locked?B:x.streak>=2?G:N],
+    ["Still water", x.locked?"Likely locked up":x.streak>=2?"Skim ice, edges freezing":"Open", x.locked?"Hunt moving water":x.streak>=2?"Bunches birds on open water":"", x.locked?B:x.streak>=2?G:N],
+    ["Weather severity", d.wsi.toFixed(1), d.wsi>=WSI_GO?"7+ can move birds on":"7+ moves birds on", d.wsi>=WSI_GO?B:d.wsi>=4?G:N],
+    ["Moon tonight", Math.round(x.moon.f*100)+"% lit", x.moon.name, x.moon.f<.25?G:x.moon.f>.8?B:N]];
+  (flows||[]).forEach(f=>rows.push([f.name, f.cfs+" cfs", "river flow", I]));
+  if (!(flows||[]).length) rows.push(["Carson River flow","Not available","use the gauge link", I]);
+  const MARK = {good:["✓","Helps"], neutral:["–","Neutral"], bad:["!","Hurts"], info:["i","Info"]};
+  $("local").innerHTML = rows.map(([k,v,h,st])=>`<div class="tile ${st}"><div class="st"><i aria-hidden="true">${MARK[st][0]}</i>${MARK[st][1]}</div><span>${esc(k)}</span><strong>${esc(v)}</strong>${h?`<small>${esc(h)}</small>`:""}</div>`).join("");
   $("localNote").textContent = d.wsi>=WSI_GO ? "Minden itself is severe enough that birds may keep moving to the Central Valley. Hunt the first days of the cold, not the tail." :
     x.locked ? "Ponds are probably frozen. Birds stack on the river, spring creeks and any warm or moving water." :
     "When ponds skim over, birds concentrate on the Carson River forks and spring-fed water. River flow shows whether sloughs and side channels are holding water.";
