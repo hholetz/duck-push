@@ -182,7 +182,13 @@ button:hover{border-color:var(--accent)}
 .daybox{border:2px solid var(--accent);border-radius:12px;padding:14px;margin-top:12px;background:var(--bg)}
 .dayhead{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;justify-content:space-between}
 .dayhead strong{font:600 1.3rem var(--display)}
-#daySum{margin:.9em 0 0;padding-left:1.1em} #daySum li{margin:.25em 0}
+#daySum{margin:.9em 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+#daySum li{border-left:5px solid var(--c);background:var(--panel);border-radius:10px;padding:7px 10px}
+#daySum .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#daySum .tag{font-size:.78rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+#daySum .hl{background:var(--c);color:var(--panel);border-radius:999px;padding:1px 12px;font-size:.95rem;white-space:nowrap}
+#daySum .det{font-size:.9rem;color:var(--muted);margin-top:4px;line-height:1.7}
+.sc{display:inline-block;border:1.5px solid var(--c);color:var(--ink);border-radius:999px;padding:0 9px;margin:0 3px 0 0;font-size:.85rem;font-weight:600;line-height:1.5}
 .hint{display:block;font-weight:600;color:var(--accent)}
 .dayctl{display:flex;gap:10px;align-items:center;margin-top:8px}
 .dayctl input{flex:1;min-width:0;accent-color:var(--accent);height:28px;cursor:grab}
@@ -462,7 +468,8 @@ ul.tight{margin:.6em 0 0;padding-left:1.1em} ul.tight li{margin:.5em 0}
   .mapwrap{order:2;margin-top:6px}
   #map{max-height:46vh}
   #mapPanel .maplegend{order:3;font-size:.78rem;gap:3px 10px;margin-top:4px}
-  #daySum{order:4;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px 10px 30px;margin-top:10px}
+  #daySum{order:4;margin-top:10px}
+  #daySum li{background:var(--bg)}
   #mapPanel .mapnote{order:5;margin-top:12px}
   #heat{min-width:560px} #heat .rl{position:sticky;left:0;background:var(--panel);z-index:1;font-size:.85rem}
   #arr{min-width:0;gap:2px} #arr .d{font-size:.6rem} #arr .tag{font-size:.6rem}
@@ -723,17 +730,21 @@ function renderMap(m,i){
   $("dayLab").textContent = fmtDay(m.home.days[i].date,true);
   $("dayRel").textContent = off===0?"Today" : off<0? -off+(off===-1?" day ago":" days ago") : "Forecast, "+off+(off===1?" day ahead":" days ahead");
   const grp = {}; m.sites.slice(1).forEach(s=>{const d=s.days[i], w=wsiWord(d.wsi,d.left); (grp[w]=grp[w]||[]).push(s.name.split(",")[0]);});
-  const a = m.arrive[i], h = m.home.days[i], li = [];
+  const a = m.arrive[i], h = m.home.days[i];
+  const chips = (list,c) => list.map(n=>`<span class="sc" style="--c:${c}">${esc(n)}</span>`).join("");
   const push = (grp["Pushing"]||[]).concat(grp["Freeze-out"]||[]);
+  const hold = (grp["Holding"]||[]).concat(grp["Cooling"]||[]);
   const land = m.sites.slice(1).filter(s=>i-s.lag>=0 && s.w*s.days[i-s.lag].dep>.003).sort((p,q)=>q.w*q.days[i-q.lag].dep-p.w*p.days[i-p.lag].dep)
-    .map(s=>`${esc(s.name.split(",")[0])} (left ${fmtDay(s.days[i-s.lag].date).split(",")[0]})`);
-  li.push(`<strong style="color:var(--hot)">Landing at Minden this day:</strong> ${a>=.06?"a strong push":a>=.02?"a modest push":a>.005?"a trickle":"almost no new birds"}${land.length?", from "+land.join(", "):""}`);
-  li.push(push.length ? `<strong>Cold enough to start birds moving this day:</strong> ${esc(push.join(", "))}. They reach you 1 to 3 days later` : `<strong>No stop is cold enough to start new birds moving</strong> on this day`);
-  if (grp["Building"]) li.push(`Getting cold: ${esc(grp["Building"].join(", "))}`);
-  const hold = (grp["Holding"]||[]).concat(grp["Cooling"]||[]); if (hold.length) li.push(`Mild, birds staying put: ${esc(hold.join(", "))}`);
-  if (grp["Emptied out"]) li.push(`Already emptied: ${esc(grp["Emptied out"].join(", "))}`);
-  li.push(`Minden: low ${Math.round(h.lo)}°F, high ${Math.round(h.hi)}°F, wind from the ${compass(h.dir)} up to ${Math.round(h.wind)} mph${h.newSnow>0?", new snow":""}`);
-  $("daySum").innerHTML = li.map(t=>`<li>${t}</li>`).join("");
+    .map(s=>`${s.name.split(",")[0]}, left ${fmtDay(s.days[i-s.lag].date).split(",")[0]}`);
+  const lv = a>=.06?["Strong push","var(--accent)"] : a>=.02?["Modest push","var(--amber)"] : a>.005?["A trickle","var(--muted)"] : ["Almost none","var(--muted)"];
+  const rows = [];
+  rows.push([lv[1], "Landing at Minden", `<b class="hl" style="--c:${lv[1]}">${lv[0]}</b>`, land.length ? "From " + chips(land,"var(--hot)") : "No new birds on the way in"]);
+  rows.push([push.length?"var(--hot)":"var(--muted)", "Cold enough to move birds", push.length ? `<b class="hl" style="--c:var(--hot)">${push.length} stop${push.length===1?"":"s"}</b>` : `<b class="hl" style="--c:var(--muted)">None</b>`, push.length ? chips(push,"var(--hot)") + " They reach you 1 to 3 days later" : "No stop is cold enough to start new birds moving"]);
+  if (grp["Building"]) rows.push(["var(--amber)", "Getting cold", `<b class="hl" style="--c:var(--amber)">${grp["Building"].length}</b>`, chips(grp["Building"],"var(--amber)")]);
+  if (hold.length) rows.push(["var(--muted)", "Mild, birds staying put", `<b class="hl" style="--c:var(--muted)">${hold.length}</b>`, chips(hold,"var(--muted)")]);
+  if (grp["Emptied out"]) rows.push(["var(--line)", "Already emptied", `<b class="hl" style="--c:var(--muted)">${grp["Emptied out"].length}</b>`, chips(grp["Emptied out"],"var(--muted)")]);
+  rows.push(["var(--ice)", "Minden weather", `<b class="hl" style="--c:var(--ice)">${Math.round(h.lo)}° / ${Math.round(h.hi)}°F</b>`, `Wind from the ${compass(h.dir)} up to ${Math.round(h.wind)} mph${h.newSnow>0?", new snow":""}`]);
+  $("daySum").innerHTML = rows.map(([c,tag,head,det])=>`<li style="--c:${c}"><div class="top"><span class="tag">${tag}</span>${head}</div><div class="det">${det}</div></li>`).join("");
   $("daySel").value = i;
   showPop(m,i);
 }
