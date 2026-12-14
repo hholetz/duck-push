@@ -47,14 +47,16 @@ button:hover{border-color:var(--accent)}
 .pill{display:inline-block;border-radius:99px;padding:2px 12px;font-size:.88rem;font-weight:600;border:1.5px solid currentColor}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+
 </head>
-<body>
+<body data-view="go">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="fly" viewBox="0 0 68 32"><path fill="currentColor" d="M2,24 q8,-3 14,-2 l6,-1 q6,-14 16,-18 q-3,9 -3,17 q8,0 14,3 l6,-2 q3,-1 5,1 l4,1 l-4,1 q-2,3 -6,2 q-8,5 -20,5 q-14,1 -24,-4 z"/></symbol>
   <symbol id="sit" viewBox="0 0 36 18"><path fill="currentColor" d="M1,12 q3,-6 12,-6 q4,0 7,2 q-1,-7 4,-7 q4,0 4,4 l5,1 l-5,1 q0,8 -8,8 h-14 q-5,0 -5,-3 z"/></symbol>
   <symbol id="reed" viewBox="0 0 40 120"><g stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"><path d="M20,120 V8 M20,120 q-10,-50 -17,-66 M20,120 q8,-40 17,-56"/></g><rect x="16" y="16" width="8" height="28" rx="4" fill="currentColor"/></symbol>
 </defs></svg>
 <div class="wrap">
+<div id="mbar"><strong>Duck push</strong><button id="mbest" type="button" data-go="go">Loading…</button></div>
 
 <style>
 .hero{position:relative;overflow:hidden;color:#f3f6f1;background:#1c2f45;
@@ -76,7 +78,7 @@ button:hover{border-color:var(--accent)}
 #err{display:none;border-color:var(--hot);color:var(--hot)}
 @media (max-width:560px){#verdict{grid-template-columns:1fr}.hero h1{font-size:2rem}}
 </style>
-<section class="hero">
+<section class="hero" data-tab="go">
   <svg viewBox="0 0 1200 380" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
     <defs>
       <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#172a42"/><stop offset=".45" stop-color="#4b5478"/><stop offset=".8" stop-color="#d2835a"/><stop offset="1" stop-color="#f6c47c"/></linearGradient>
@@ -153,7 +155,7 @@ button:hover{border-color:var(--accent)}
 .scale .dim{border-style:dashed}
 .scale .dim b{background:transparent;color:var(--muted);border:1.5px dashed var(--muted);padding:1.5px 10.5px}
 </style>
-<section class="panel">
+<section class="panel" data-tab="go">
   <h2><svg class="ico"><use href="#fly"/></svg>When should we go?</h2>
   <p class="sub" style="margin:.3em 0 .4em">Each morning gets a score out of 100. Green tags help the hunt, orange tags hurt it. The colored bar shows where the points came from.</p>
   <div class="scale">
@@ -162,6 +164,7 @@ button:hover{border-color:var(--accent)}
     <span style="--c:var(--muted)"><b>40–54</b>Fair, maybe</span>
     <span class="dim" style="--c:var(--muted)"><b>Under 40</b>Slow, skip</span>
   </div>
+  <div id="week" aria-label="Scores for the next 8 mornings"></div>
   <div id="days"></div>
   <div class="legend" style="margin-top:14px" id="splitLegend"></div>
 </section>
@@ -218,10 +221,10 @@ th{color:var(--muted);font-weight:600;font-size:.88rem}
 .bar i{display:block;height:100%;background:var(--accent)}
 </style>
 <section class="stack">
-  <div class="panel" style="padding-bottom:16px"><h2><svg class="ico"><use href="#fly"/></svg>Where is the cold pushing birds?</h2>
+  <div class="panel" style="padding-bottom:16px" data-tab="map cold"><h2><svg class="ico"><use href="#fly"/></svg>Where is the cold pushing birds?</h2>
   <p class="sub" style="margin:.3em 0 0;max-width:none">Ducks leave a marsh when it freezes and snow covers the food. These are the stops north of you. When one turns orange, its birds head south, and some land in the Carson Valley a day or two later.</p></div>
   <div class="two">
-    <div class="panel">
+    <div class="panel" data-tab="map">
       <h3 style="font-size:1.3rem">Flyway map</h3>
       <p class="sub" style="margin:.2em 0 .6em">Dot color is how severe the weather is. Dashed orange lines are birds the model has landing at Minden that day, drawn from the stop they left one to three days earlier. The small arrow is that day's wind. The box under the map sums up the day you pick.</p>
       <svg id="map" viewBox="0 0 420 500" role="img" aria-label="Map of staging areas north of Minden colored by weather severity"></svg>
@@ -245,7 +248,7 @@ th{color:var(--muted);font-weight:600;font-size:.88rem}
         <span><b style="background:var(--panel);border:3px solid var(--w4)"></b>Ring: already emptied</span>
       </div>
     </div>
-    <div class="panel flighty" style="min-width:0">
+    <div class="panel flighty" style="min-width:0" data-tab="cold">
       <h3 style="font-size:1.3rem">What the cold is doing, in plain words</h3>
       <ul id="heatSay" class="say"></ul>
       <h3 class="mini">When new birds should reach Minden</h3>
@@ -262,7 +265,7 @@ th{color:var(--muted);font-weight:600;font-size:.88rem}
       <div class="scroll"><div id="heat"></div></div>
     </div>
   </div>
-  <div class="panel">
+  <div class="panel" data-tab="cold">
     <h3 style="font-size:1.3rem">Each stop today</h3>
     <p class="sub" style="margin:0 0 .4em;max-width:none">Severity under 4 is mild. Around 7 mallards start leaving. Past 14 the marsh is frozen out. Birds left is the model's guess at how many have not yet moved on.</p>
     <div class="scroll"><table id="stTable"></table></div>
@@ -301,12 +304,12 @@ ul.tight{margin:.6em 0 0;padding-left:1.1em} ul.tight li{margin:.5em 0}
 .reedy{padding-bottom:60px}
 </style>
 <section class="three">
-  <div class="panel reedy">
+  <div class="panel reedy" data-tab="local">
     <h2><svg class="ico"><use href="#sit"/></svg>What is it like in Minden?</h2>
     <div class="tiles" id="local"></div>
     <p class="note" id="localNote"></p>
   </div>
-  <div class="panel" style="min-width:0">
+  <div class="panel" style="min-width:0" data-tab="local">
     <h2><svg class="ico"><use href="#sit"/></svg>Are birds actually here?</h2>
     <p class="sub" style="margin:.3em 0 .6em">Real waterfowl counts that birders logged on eBird in the past 7 days. Everything else on this page is weather; this is the only headcount.</p>
     <div id="ebSetup">
@@ -321,7 +324,7 @@ ul.tight{margin:.6em 0 0;padding-left:1.1em} ul.tight li{margin:.5em 0}
     </div>
     <div id="ebOut" class="scroll"></div>
   </div>
-  <div class="panel reedy">
+  <div class="panel reedy" data-tab="more">
     <h2><svg class="ico"><use href="#fly"/></svg>Worth a look by hand</h2>
     <p class="sub" style="margin:.3em 0 0">No free live feed exists for these, so they are links.</p>
     <div class="pills">
@@ -343,7 +346,7 @@ ul.tight{margin:.6em 0 0;padding-left:1.1em} ul.tight li{margin:.5em 0}
 .foot{display:block;width:100%;height:110px;color:var(--muted);background:var(--panel)}
 .foot>*{opacity:.55}
 </style>
-<section class="panel flighty" id="method">
+<section class="panel flighty" id="method" data-tab="more">
   <h2><svg class="ico"><use href="#fly"/></svg>What this page uses, in plain English</h2>
   <p class="sub" style="margin:.3em 0 0;max-width:none">This covers everything on the page. Only the bird counts are real headcounts; the rest is worked out from weather.</p>
   <div class="cols">
@@ -383,7 +386,7 @@ ul.tight{margin:.6em 0 0;padding-left:1.1em} ul.tight li{margin:.5em 0}
   </div>
 </section>
 
-<svg class="foot" viewBox="0 0 1200 110" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<svg class="foot" data-tab="more" viewBox="0 0 1200 110" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
   <path d="M0,96 h1200" stroke="currentColor" stroke-width="2"/>
   <use href="#reed" x="20" y="6" width="34" height="100"/><use href="#reed" x="52" y="30" width="26" height="76"/><use href="#reed" x="86" y="16" width="30" height="90"/>
   <use href="#sit" x="210" y="74" width="48" height="24"/><use href="#sit" x="290" y="78" width="40" height="20"/>
@@ -395,6 +398,67 @@ ul.tight{margin:.6em 0 0;padding-left:1.1em} ul.tight li{margin:.5em 0}
 </svg>
 
 </div>
+<style id="mobile">
+#mbar,#tabs,#week{display:none}
+@media (max-width:760px){
+  body{font-size:16px;padding-bottom:72px}
+  .wrap,.wrap:not(#x){margin:0;border:0;border-radius:0}
+  .panel{padding:16px}
+  h2{font-size:1.4rem}
+  body[data-view="go"] [data-tab]:not([data-tab~="go"]),
+  body[data-view="map"] [data-tab]:not([data-tab~="map"]),
+  body[data-view="cold"] [data-tab]:not([data-tab~="cold"]),
+  body[data-view="local"] [data-tab]:not([data-tab~="local"]),
+  body[data-view="more"] [data-tab]:not([data-tab~="more"]){display:none!important}
+  #mbar{display:flex;position:sticky;top:0;z-index:5;align-items:center;justify-content:space-between;gap:10px;background:var(--panel);padding:8px 16px;font-family:var(--display);font-size:1.1rem}
+  body[data-view="go"] #mbar{display:none}
+  #mbest{border-radius:999px;padding:4px 14px;font-size:.9rem;border-color:var(--accent);color:var(--accent)}
+  #tabs{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--panel);border-top:1px solid var(--line);padding:4px 4px 8px}
+  #tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:.78rem;font-weight:600;color:var(--muted);border-radius:10px}
+  #tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  #tabs svg.fill{stroke:none;color:inherit}
+  #tabs button.on{color:var(--accent);background:var(--bg)}
+  .hero-in{min-height:0;padding:16px;gap:14px}
+  .hero h1{font-size:1.7rem}
+  .hero>svg{opacity:.9}
+  #verdict{grid-template-columns:auto 1fr;gap:14px;padding:14px;margin-top:40px}
+  #verdict .eyebrow{display:none}
+  #verdict .big{font-size:3.2rem} #verdict h3{font-size:1.25rem} #vWhy{font-size:.95rem}
+  .scale{gap:6px}.scale span{font-size:.85rem;padding:3px 10px 3px 3px;gap:6px}.scale b{font-size:.9rem;padding:2px 8px}
+  #week{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:0 0 12px}
+  #week button{padding:6px 0;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:.72rem;color:var(--muted);background:var(--bg)}
+  #week button b{font:700 1.15rem var(--display);color:var(--c)}
+  #week button.best{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+  #week button.closed{opacity:.5}
+  #days{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:0 16px;gap:10px;border:0;scrollbar-width:none}
+  #days::-webkit-scrollbar{display:none}
+  .day{flex:0 0 86%;scroll-snap-align:center;border-radius:16px;padding:16px;min-width:0}
+  .day.best{box-shadow:0 0 0 1px var(--line),inset 0 0 0 3px var(--accent)}
+  #splitLegend{font-size:.8rem;gap:4px 12px}
+  .daybox{padding:12px}
+  #heat{min-width:560px} #heat .rl{position:sticky;left:0;background:var(--panel);z-index:1;font-size:.85rem}
+  #arr{min-width:0;gap:2px} #arr .d{font-size:.6rem} #arr .tag{font-size:.6rem}
+  #stTable tr:first-child{display:none}
+  #stTable tr{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+  #stTable td{border:0;padding:0;white-space:normal;font-size:.9rem}
+  #stTable td:nth-child(1){grid-column:span 2;font-weight:600;font-size:1rem}
+  #stTable td:nth-child(2){text-align:right}
+  #stTable td:nth-child(7){grid-column:span 2}
+  #stTable td[data-l]::before{content:attr(data-l) " ";color:var(--muted);font-size:.8rem}
+  .tiles{grid-template-columns:1fr 1fr;gap:8px}.tile{padding:10px 12px;border-radius:14px}.tile strong{font-size:1.2rem}
+  .reedy{padding-bottom:16px;background-image:none}
+  .pills>li,.pills>a{border-radius:18px;padding:10px 14px}
+  .ebsum .big{font-size:1rem;padding:5px 14px}
+  #method .cols{gap:0}
+}
+</style>
+<nav id="tabs" aria-label="Sections">
+  <button type="button" data-go="go"><svg viewBox="0 0 24 24"><path d="M3 18h18M6 18a6 6 0 0 1 12 0M12 5v3M4.5 9.5l2 2M19.5 9.5l-2 2"/></svg>When</button>
+  <button type="button" data-go="map"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.500-6 10-6 10z"/><circle cx="12" cy="11" r="2"/></svg>Map</button>
+  <button type="button" data-go="cold"><svg viewBox="0 0 24 24"><path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9"/></svg>Cold</button>
+  <button type="button" data-go="local"><svg viewBox="0 0 36 18" class="fill"><use href="#sit"/></svg>Birds</button>
+  <button type="button" data-go="more"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500v.5"/></svg>More</button>
+</nav>
 <script>
 /* ---------- Settings you can edit ---------- */
 const TZ = "America/Los_Angeles";
@@ -567,6 +631,11 @@ function renderDays(m,best){
       </dl>
       <div class="chips">${x.chips.map(([t,c])=>`<span class="chip ${c}">${t}</span>`).join("")}</div>
     </article>`).join("");
+  $("week").innerHTML = m.mornings.map((x,k)=>`<button type="button" data-k="${k}" class="${x===best?"best":""}${x.open?"":" closed"}" style="--c:${x.total>=55?tone(x.total):"var(--ink)"}" aria-label="${fmtDay(x.date)}: ${x.total}, ${label(x.total)}">${k===0?"Now":fmtDay(x.date).slice(0,3)}<b>${x.total}</b></button>`).join("");
+  const toCard = k => { const box = $("days"), c = box.children[k]; if (c) box.scrollTo({left:c.offsetLeft-(box.clientWidth-c.clientWidth)/2, behavior:"smooth"}); };
+  $("week").querySelectorAll("button").forEach(b=>b.onclick=()=>toCard(+b.dataset.k));
+  if (best){ const k = m.mornings.indexOf(best), box = $("days"), c = box.children[k]; if (c && box.scrollWidth>box.clientWidth) box.scrollLeft = c.offsetLeft-(box.clientWidth-c.clientWidth)/2;
+    $("mbest").textContent = "Best: "+fmtDay(best.date).split(",")[0]+" "+best.total+" ›"; } else $("mbest").textContent = "No open mornings ›";
   $("splitLegend").innerHTML = SPLIT.map(([k,t,c])=>`<span><b style="background:${c}"></b>${t} (${PTS[k]})</span>`).join("");
 }
 
@@ -650,7 +719,7 @@ function renderHeat(m){
   $("arr").innerHTML = m.arrive.map((a,i)=>`<div class="col${i>t0?" fut":""}${i===t0?" now":""}" title="${fmtDay(days[i].date)}: ${a>=.06?"strong push":a>=.02?"modest push":a>.005?"a trickle":"almost none"}"><div class="tag">${i===pk&&a>=.02?"Next push":i===lp?"Last push":""}</div><div class="box"><i style="height:${(a/mx*100).toFixed(1)}%"></i></div><div class="d">${i===t0?"Today":dnum(days[i])}</div></div>`).join("");
   $("stTable").innerHTML = `<tr><th>Stop</th><th>Status</th><th>Severity</th><th>Next 3 days</th><th>Low</th><th>Snow</th><th>Birds left</th></tr>` +
     m.sites.slice(1).map(s=>{const d=s.days[m.t0], f=s.days[Math.min(m.t0+3,m.n-1)], ch=f.wsi-d.wsi;
-      return `<tr><td>${esc(s.name)}</td><td><span class="pill" style="color:${d.left<.12?"var(--muted)":wsiCol(Math.max(d.wsi,4))}">${wsiWord(d.wsi,d.left)}</span></td><td>${d.wsi.toFixed(1)}</td><td>${ch>=0?"+":""}${ch.toFixed(1)}</td><td>${Math.round(d.lo)}°F</td><td>${d.snowIn.toFixed(0)} in</td><td><span class="bar"><i style="width:${(d.left*100).toFixed(0)}%"></i></span> ${(d.left*100).toFixed(0)}%</td></tr>`;}).join("");
+      return `<tr><td>${esc(s.name)}</td><td><span class="pill" style="color:${d.left<.12?"var(--muted)":wsiCol(Math.max(d.wsi,4))}">${wsiWord(d.wsi,d.left)}</span></td><td data-l="Severity">${d.wsi.toFixed(1)}</td><td data-l="3-day">${ch>=0?"+":""}${ch.toFixed(1)}</td><td data-l="Low">${Math.round(d.lo)}°F</td><td data-l="Snow">${d.snowIn.toFixed(0)} in</td><td data-l="Birds left"><span class="bar"><i style="width:${(d.left*100).toFixed(0)}%"></i></span> ${(d.left*100).toFixed(0)}%</td></tr>`;}).join("");
 }
 
 function renderLocal(m,flows){
@@ -742,6 +811,9 @@ $("dayPlay").addEventListener("click", () => {
 });
 $("refresh").addEventListener("click", load);
 $("ebSave").addEventListener("click", () => { const v = $("ebKey").value.trim(); if (!v) return; try{localStorage.setItem("ebirdKey",v);}catch(e){} loadEbird(); });
+const setView = v => { document.body.dataset.view = v; document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.go===v)); window.scrollTo(0,0); if (MODEL && v==="cold") renderHeat(MODEL); };
+document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.go)));
+setView("go");
 load(); setInterval(load, 30*60*1000);
 </script>
 </body>
