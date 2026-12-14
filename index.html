@@ -76,12 +76,32 @@ button:hover{border-color:var(--accent)}
 #verdict .big{font:700 4.4rem/1 var(--display);text-align:center}
 #verdict .lab{font:600 1.05rem var(--display);text-align:center}
 #verdict h3{font-size:1.65rem;line-height:1.2}
-#vWhy{margin:.6em 0 0;font-size:1rem;color:#e3e9e4;display:flex;flex-direction:column;gap:7px}
-.vr{display:grid;grid-template-columns:6.2em 1fr;gap:10px;align-items:baseline}
-.vr>span{font-size:.74rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
-.vr .src{display:inline-block;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:0 10px;margin:0 6px 4px 0;font-size:.92rem;white-space:nowrap}
-.vr .src b{color:#fff}
-.fbs{display:inline-block;background:var(--c);color:#0c151b;border-radius:999px;padding:0 10px;margin-right:4px;font-weight:700;font-size:.92em}
+#vLine{margin:.35em 0 0;font-size:1.08rem;color:#eef2ee;line-height:1.4}
+#vOther{margin:.35em 0 0;font-size:.92rem;color:var(--muted)}
+#vOther:empty,#vLine:empty{display:none}
+#story{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:-8px -26px 0;padding:0 26px}
+#story::-webkit-scrollbar{display:none}
+#story:empty,#sdots:empty{display:none}
+.stc{flex:1 0 218px;min-width:0;scroll-snap-align:center;display:flex;flex-direction:column;gap:8px;background:rgba(9,17,23,.74);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:14px 16px 16px;backdrop-filter:blur(3px)}
+.stc .k{font-size:.74rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
+.stc .fig{display:flex;align-items:center;gap:12px;min-height:76px}
+.stc .fig svg{flex:none}
+.stc .num{font:700 1.75rem/1 var(--display);color:#fff;white-space:nowrap;min-width:0}
+.stc .num small{display:block;white-space:normal;font:600 .8rem/1.3 var(--body);color:var(--muted);margin-top:3px}
+.stc h4{margin:0;font:600 1.18rem/1.2 var(--display);color:#fff}
+.stc p{margin:0;font-size:.9rem;line-height:1.4;color:#dbe3dd}
+.stc .hrs{margin-top:auto;padding-top:8px;border-top:1px solid rgba(255,255,255,.18);font-size:.9rem;color:#dbe3dd}
+.stc .hrs b{display:block;color:#fff;font-size:1rem}
+.leg{display:flex;flex-direction:column;gap:2px}
+.leg+.leg{padding-top:8px;border-top:1px solid rgba(255,255,255,.14)}
+.leg>b{color:#fff;font-size:1rem}
+.leg .trk{display:flex;align-items:center;gap:6px;font-size:.84rem;color:#dbe3dd;white-space:nowrap}
+.leg .trk i{flex:1;min-width:14px;height:0;border-top:2px dashed var(--hot);position:relative}
+.leg .trk i::after{content:"";position:absolute;right:-2px;top:-6px;border:5px solid transparent;border-left:7px solid var(--hot)}
+.leg .trk em{font-style:normal;font-weight:700;color:#fff}
+#sdots{display:flex;justify-content:center;gap:7px;margin-top:-8px}
+#sdots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.35)}
+#sdots i.on{background:var(--accent);width:20px;border-radius:999px}
 #err{display:none;border-color:var(--hot);color:var(--hot)}
 @media (max-width:560px){#verdict{grid-template-columns:1fr}.hero h1{font-size:2rem}}
 </style>
@@ -100,8 +120,10 @@ button:hover{border-color:var(--accent)}
     </header>
     <div id="verdict" aria-live="polite">
       <div><div class="big" id="vScore">–</div><div class="lab" id="vLabel"></div></div>
-      <div><div class="eyebrow">The short answer</div><h3 id="vHead">Reading the flyway…</h3><div id="vWhy"></div></div>
+      <div><div class="eyebrow">The short answer</div><h3 id="vHead">Reading the flyway…</h3><p id="vLine"></p><p id="vOther"></p></div>
     </div>
+    <div id="story" aria-label="Why this day, card by card"></div>
+    <div id="sdots" aria-hidden="true"></div>
   </div>
 </section>
 <div id="err" class="panel"></div>
@@ -463,7 +485,9 @@ body[data-view="more"] [data-tab]:not([data-tab~="more"]){display:none!important
   .hero h1{font-size:1.7rem}
   #verdict{grid-template-columns:auto 1fr;gap:14px;padding:14px;margin-top:40px}
   #verdict .eyebrow{display:none}
-  #verdict .big{font-size:3.2rem} #verdict h3{font-size:1.25rem} #vWhy{font-size:.95rem}
+  #verdict .big{font-size:3.2rem} #verdict h3{font-size:1.25rem} #vLine{font-size:.95rem}
+  #story{margin:-4px -16px 0;padding:0 16px}
+  .stc{flex:0 0 84%}
   .scale{gap:6px}.scale span{font-size:.85rem;padding:3px 10px 3px 3px;gap:6px}.scale b{font-size:.9rem;padding:2px 8px}
   #week{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:0 0 12px}
   #week button{padding:6px 0;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:.72rem;color:var(--muted);background:var(--bg)}
@@ -475,9 +499,6 @@ body[data-view="more"] [data-tab]:not([data-tab~="more"]){display:none!important
   #days{order:-1}
   section.panel[data-tab="go"]{display:flex;flex-direction:column}
   section.panel[data-tab="go"]>h2{margin-top:16px}
-  #vWhy{font-size:.86rem;line-height:1.35;gap:6px}
-  .vr{grid-template-columns:1fr;gap:0}
-  .vr .src{font-size:.82rem;white-space:normal}
   #verdict{grid-template-columns:1fr;gap:8px}
   #verdict>div:first-child{display:flex;align-items:baseline;gap:10px}
   #verdict .big{font-size:2.6rem}
@@ -594,7 +615,7 @@ function moonIllum(iso){
   const days = (Date.parse(iso+"T12:00:00Z") - Date.UTC(2000,0,6,18,14)) / 864e5;
   const ph = ((days % 29.530588853) + 29.530588853) % 29.530588853 / 29.530588853;
   const names = ["New","Waxing crescent","First quarter","Waxing gibbous","Full","Waning gibbous","Last quarter","Waning crescent"];
-  return {f:(1-Math.cos(2*Math.PI*ph))/2, name:names[Math.round(ph*8)%8]};
+  return {ph, f:(1-Math.cos(2*Math.PI*ph))/2, name:names[Math.round(ph*8)%8]};
 }
 
 /* Weather severity index per day, plus a draining "birds left" reservoir per staging area. */
@@ -742,7 +763,7 @@ function renderVerdict(m){
   const pool = m.mornings.filter((x,k)=>x.open && x.club && !(k===0 && nowH>=11));
   const st = $("season"), openToday = inSeason(todayISO());
   st.textContent = openToday ? "Season open" : "Season closed today"; st.style.color = openToday?"var(--accent)":"var(--hot)";
-  if (!pool.length){ $("vScore").textContent="–"; $("vLabel").textContent=""; $("vHead").textContent="No club hunt days in season in the next 8 days"; $("vWhy").textContent="Club days and season dates are set at the top of the script. Confirm season dates with NDOW."; return null; }
+  if (!pool.length){ $("vScore").textContent="–"; $("vLabel").textContent=""; $("vHead").textContent="No club hunt days in season in the next 8 days"; $("vLine").textContent="Club days and season dates are set at the top of the script. Confirm season dates with NDOW."; $("vOther").textContent=""; $("story").innerHTML=""; $("sdots").innerHTML=""; return null; }
   const best = pool.reduce((a,b)=>b.total>a.total?b:a);
   $("vScore").textContent = best.total; $("vLabel").textContent = label(best.total)+", "+call(best.total);
   $("verdict").style.borderLeftColor = tone(best.total);
@@ -755,24 +776,40 @@ function renderVerdict(m){
   if (best.banked>=.02) birds += " Most landed over the "+best.restDays+" day"+(best.restDays===1?"":"s")+" since the club last hunted, so nobody has shot at them here.";
   else if (best.fresh>=.015 && best.srcs.some(z=>z.hunted)) birds += " Some have already been hunted on a club day.";
   else if (best.fresh<.015) birds += " You would be hunting resident and stale birds.";
-  const from = best.srcs.slice(0,3).map(z=>`<span class="src"><b>${esc(z.name)}</b> left ${D(z.left)}, ${z.landed===best.i?"lands":"landed"} ${D(z.landed)}</span>`).join("");
+  const from = best.srcs.slice(0,3).map(z=>`<div class="leg"><b>${esc(z.name)}</b><div class="trk">left <em>${D(z.left)}</em><i></i>${z.landed===best.i?"lands":"landed"} <em>${D(z.landed)}</em></div></div>`).join("");
   const windW = best.wind==null?"":best.wind<3?"dead calm":best.wind<6?"light":best.wind<=18?"good":best.wind<=25?"strong":"too strong";
-  const dawn = (best.temp==null?"":Math.round(best.temp)+"°F, ")+(best.cloud==null?"":best.cloud>=70?"overcast":best.cloud>=30?"broken cloud":"clear")+(best.precip>=.01?", some rain or snow":"")+(best.fog?", fog":"")+(best.wind==null?"":". Wind "+compass(best.dir)+" "+Math.round(best.wind)+" mph ("+windW+")")+(best.drop>=8?". "+Math.round(best.drop)+"°F colder behind a front":"");
   const sky = best.nightCloud>=70?"overcast":best.nightCloud>=30?"partly cloudy":"clear", pct = Math.round(best.moon.f*100);
-  const night = best.moonLight>.5 ? `Bright night: moon ${pct}% lit under a ${sky} sky. Ducks can see to fly and feed all night, so many will have eaten before you get there. Expect a thinner, later flight at first light, birds loafing through mid-morning, and more movement late in the morning or toward evening.`
-    : best.moonLight>.2 ? `Some moonlight: moon ${pct}% lit under a ${sky} sky. A little light, but not enough for much night feeding. Expect a normal flight at first light.`
-    : best.moon.f>.5 ? `Dark night even with the moon ${pct}% lit, because the sky is ${sky}. Ducks mostly sit tight on the roost in the dark and wake up hungry. Expect them to fly out to feed right at first light, the classic strong morning flight.`
-    : `Dark night: moon only ${pct}% lit, ${sky} sky. Ducks mostly sit tight on the roost in the dark and wake up hungry. Expect them to fly out to feed right at first light, the classic strong morning flight.`;
+  const [nHead, nText] = best.moonLight>.5 ? ["Bright night", "Ducks can see to fly and feed all night, so many will have eaten before you get there. Expect a thinner, later flight at first light, birds loafing through mid-morning, and more movement late in the morning or toward evening."]
+    : best.moonLight>.2 ? ["Some moonlight", "A little light, but not enough for much night feeding. Expect a normal flight at first light."]
+    : [best.moon.f>.5 ? "Dark night, moon hidden" : "Dark night", (best.moon.f>.5 ? "The moon is bright but the cloud hides it. " : "")+"Ducks mostly sit tight on the roost in the dark and wake up hungry. Expect them to fly out to feed right at first light, the classic strong morning flight."];
   const fbc = best.s.push>=best.pushMax*.55?"#7fdcb0":best.s.push>=best.pushMax*.25?"#f0c96a":"#c9d3cd";
-  const rows = [["Birds", `<span class="fbs" style="--c:${fbc}">Fresh-bird score ${Math.round(best.s.push)} of ${Math.round(best.pushMax)}</span> ${esc(birds)}`]];
-  if (from) rows.push(["Came from", from]);
-  rows.push(["Night before", esc(night)]);
-  rows.push(["At dawn", esc(dawn)]);
-  rows.push(["Where to set up", `<b>${esc(best.water.pick)}.</b> ${esc(best.water.why)}`]);
-  rows.push(["Hours", "Legal shooting from "+time12(best.shoot)+(best.club==="noon"?" until the club's noon finish":" to "+time12(new Date(best.sunset)))]);
-  const other = (next?"Next best club day is "+fmtDay(next.date)+" at "+next.total+". ":"")+(off?fmtDay(off.date)+" scores higher at "+off.total+" but is not a club day.":"");
-  if (other) rows.push(["Other days", esc(other)]);
-  $("vWhy").innerHTML = rows.map(([k,v])=>`<div class="vr"><span>${k}</span><div>${v}</div></div>`).join("");
+  const skyW = best.cloud==null?"":best.cloud>=70?"Overcast":best.cloud>=30?"Broken cloud":"Clear";
+  const windShort = !windW?"":windW==="dead calm"?"dead calm":windW+" wind";
+  const hunted = best.banked>=.02 ? ", not yet hunted here" : "";
+  $("vLine").textContent = lvl+hunted+". "+nHead+" the night before. "+[skyW, windShort].filter(Boolean).join(", ")+(skyW||windShort?" at dawn.":"");
+  $("vOther").textContent = (next?"Next best club day is "+fmtDay(next.date)+" at "+next.total+". ":"")+(off?fmtDay(off.date)+" scores higher at "+off.total+" but is not a club day.":"");
+  const C = 2*Math.PI*32, share = Math.max(0, Math.min(1, best.s.push/best.pushMax));
+  const dial = `<svg width="76" height="76" viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="32" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="8"/><circle cx="38" cy="38" r="32" fill="none" stroke="${fbc}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(C*share).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 38 38)"/><text x="38" y="46" text-anchor="middle" fill="#fff" style="font:700 24px var(--display)">${Math.round(best.s.push)}</text></svg>`;
+  const f = best.moon.f, rx = (20*Math.abs(1-2*f)).toFixed(1), wan = best.moon.ph>.5;
+  const moonSvg = `<svg width="56" height="56" viewBox="-28 -28 56 56" aria-hidden="true"><circle r="20" fill="#26343c" stroke="rgba(255,255,255,.3)"/><path d="M0,-20 A20,20 0 0 1 0,20 A${rx},20 0 0 ${f>.5?1:0} 0,-20Z" fill="#f4ecc8"${wan?' transform="scale(-1,1)"':""}/>${best.nightCloud>=30?`<path d="M-24,17 q0,-8 9,-8 q3,-7 11,-5 q8,-3 11,5 q9,0 9,8 z" fill="#aab7bd" fill-opacity="${best.nightCloud>=70?.95:.7}"/>`:""}</svg>`;
+  const windSvg = best.wind==null?"":`<svg width="56" height="56" viewBox="-28 -28 56 56" aria-hidden="true"><circle r="24" fill="none" stroke="rgba(255,255,255,.3)"/><text y="-13" text-anchor="middle" fill="#d3dcd6" style="font:700 9px var(--body)">N</text><g transform="rotate(${Math.round(best.dir+180)})"><path d="M0,12 V-10 M-6,-3 L0,-11 L6,-3" fill="none" stroke="#7fdcb0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`;
+  const wc = /^Cold/.test(best.water.pick) ? ["#8cc0e0","#8cc0e0"] : /^Either/.test(best.water.pick) ? ["#8cc0e0","#ffab73"] : ["#ffab73","#ffab73"];
+  const waterSvg = `<svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true" fill="none" stroke-width="4" stroke-linecap="round"><path d="M6,20 q7,-8 14,0 t14,0 t14,0" stroke="${wc[0]}"/><path d="M6,32 q7,-8 14,0 t14,0 t14,0" stroke="${wc[1]}" stroke-opacity=".75"/><path d="M6,44 q7,-8 14,0 t14,0 t14,0" stroke="${wc[1]}" stroke-opacity=".45"/></svg>`;
+  const birdsRest = birds.slice((lvl+" in the valley.").length).trim() || "That is the share of the day's points that fresh birds can earn.";
+  const dawnBits = [best.wind==null?"":"Wind from the "+compass(best.dir)+" at "+Math.round(best.wind)+" mph"+(best.gust!=null && best.gust>=best.wind+6?", gusting "+Math.round(best.gust):"")+".", best.precip>=.01?"Some rain or snow.":"", best.fog?"Fog.":"", best.drop>=8?Math.round(best.drop)+"°F colder behind a front.":""].filter(Boolean).join(" ");
+  const cards = [
+    `<div class="k">Fresh birds</div><div class="fig">${dial}<div class="num">${Math.round(best.s.push)} of ${Math.round(best.pushMax)}<small>fresh-bird score</small></div></div><h4>${esc(lvl)} in the valley</h4><p>${esc(birdsRest)}</p>`,
+    `<div class="k">Came from</div>${from || `<h4>No new flights</h4><p>Nothing worth counting has landed from the north in the last few days.</p>`}`,
+    `<div class="k">Night before</div><div class="fig">${moonSvg}<div class="num">${pct}%<small>moon lit, ${sky} sky</small></div></div><h4>${nHead}</h4><p>${esc(nText)}</p>`,
+    `<div class="k">At dawn</div><div class="fig">${windSvg}<div class="num">${best.temp==null?"n/a":Math.round(best.temp)+"°F"}<small>${best.wind==null?"":compass(best.dir)+" "+Math.round(best.wind)+" mph"}</small></div></div><h4>${esc([skyW, windShort].filter(Boolean).join(", "))}</h4><p>${esc(dawnBits)}</p>`,
+    `<div class="k">Where to set up</div><div class="fig">${waterSvg}<div class="num" style="font-size:1.45rem">${esc(best.water.pick)}</div></div><p>${esc(best.water.why)}</p><div class="hrs">Legal shooting<b>${time12(best.shoot)} ${best.club==="noon"?"until the club's noon finish":"to "+time12(new Date(best.sunset))}</b></div>`];
+  const st2 = $("story"); st2.innerHTML = cards.map(c=>`<article class="stc">${c}</article>`).join(""); st2.scrollLeft = 0;
+  const dots = $("sdots"), sync = () => {
+    if (st2.scrollWidth <= st2.clientWidth+4){ dots.innerHTML = ""; return; }
+    if (dots.children.length !== cards.length) dots.innerHTML = cards.map(()=>"<i></i>").join("");
+    const k = Math.round(st2.scrollLeft/(st2.scrollWidth-st2.clientWidth)*(cards.length-1));
+    [...dots.children].forEach((d,n)=>d.classList.toggle("on", n===k)); };
+  st2.onscroll = sync; window.removeEventListener("resize", renderVerdict._sync); renderVerdict._sync = sync; window.addEventListener("resize", sync); sync();
   return best;
 }
 
@@ -878,7 +915,7 @@ function renderMap(m,i){
   $("dayRel").textContent = off===0?"Today" : off<0? -off+(off===-1?" day ago":" days ago") : "Forecast, "+off+(off===1?" day ahead":" days ahead");
   const grp = {}; m.sites.slice(1).forEach(s=>{const d=s.days[i], w=wsiWord(d.wsi,d.left); (grp[w]=grp[w]||[]).push(s.name.split(",")[0]);});
   const a = m.arrive[i], h = m.home.days[i];
-  const chips = (list,c) => list.map(n=>`<span class="sc" style="--c:${c}">${esc(n)}</span>`).join("");
+  const chips = (list,c) => list.map(n=>`<span class="stc" style="--c:${c}">${esc(n)}</span>`).join("");
   const push = (grp["Pushing"]||[]).concat(grp["Freeze-out"]||[]);
   const hold = (grp["Holding"]||[]).concat(grp["Cooling"]||[]);
   const short = z => z.name.split(",")[0], dayName = k => k<0 ? "earlier" : k<m.n ? fmtDay(m.home.days[k].date).split(",")[0] : "after this forecast";
