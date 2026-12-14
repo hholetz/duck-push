@@ -220,9 +220,13 @@ button:hover{border-color:var(--accent)}
 #heat .span.f{border-color:var(--accent);color:var(--accent)}
 #heat .today{outline:2px solid var(--ink);outline-offset:1px}
 #heat .stt{padding-left:10px;font-weight:600;white-space:nowrap;font-size:.9rem}
-.say{margin:.5em 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
-.say li{background:var(--bg);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:12px;padding:9px 14px}
-.say li.hotline{border-left-color:var(--hot)}
+.say{margin:.7em 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.say li{display:flex;align-items:center;gap:12px;background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:12px}
+.say .dial{flex:none;width:68px;height:68px;border-radius:50%;border:4px solid var(--c);display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--panel)}
+.say .dial b{font:700 1.55rem/1 var(--display);color:var(--c)}
+.say .dial span{font-size:.66rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;margin-top:2px}
+.say .t{font-weight:700;line-height:1.25}
+.say .d{font-size:.9rem;color:var(--muted);margin-top:2px;line-height:1.35}
 #arr{display:flex;gap:3px;min-width:640px;margin-top:10px}
 #arr .col{flex:1;display:flex;flex-direction:column;align-items:center;min-width:0}
 #arr .tag{height:18px;font-size:.72rem;font-weight:700;color:var(--hot);white-space:nowrap}
@@ -497,6 +501,9 @@ ul.tight{margin:.6em 0 0;padding-left:1.1em} ul.tight li{margin:.5em 0}
   .pills>li,.pills>a{border-radius:18px;padding:10px 14px}
   .ebsum .big{font-size:1rem;padding:5px 14px}
   #method .cols{gap:0}
+  .say{grid-template-columns:1fr 1fr;gap:8px}
+  .say li{flex-direction:column;text-align:center;gap:6px;padding:12px 8px}
+  .say .t{font-size:.92rem}.say .d{font-size:.82rem}
 }
 </style>
 <nav id="tabs" aria-label="Sections">
@@ -794,12 +801,15 @@ function renderHeat(m){
   const soon = up.map(s=>{ if (s.days[t0].wsi>=WSI_GO) return null; const k = s.days.findIndex((d,i)=>i>t0 && d.wsi>=WSI_GO); return k<0?null:nm(s)+" ("+fmtDay(s.days[k].date)+")"; }).filter(Boolean);
   let pk = t0; for (let i=t0;i<n;i++) if (m.arrive[i]>m.arrive[pk]) pk = i;
   let lp = -1; for (let i=0;i<t0;i++) if (m.arrive[i]>=.02 && (lp<0 || m.arrive[i]>m.arrive[lp])) lp = i;
-  const say = [];
-  say.push([now.length, now.length ? `<strong>Cold enough to move birds today:</strong> ${esc(now.join(", "))}.` : `<strong>No stop is cold enough to move birds today.</strong> Ducks up north have no reason to leave yet.`]);
-  say.push([0, soon.length ? `<strong>Turning cold in the forecast:</strong> ${esc(soon.join(", "))}.` : `<strong>No new cold snaps</strong> show in the 7-day forecast for the other stops.`]);
-  say.push([m.arrive[pk]>=.02, m.arrive[pk]>=.02 ? (pk===t0 ? `<strong>New birds are landing at Minden today,</strong> and today is the biggest day of this push${m.arrive[pk]>=.06?". It looks strong":". It is a modest one"}.` : m.arrive[t0]>=.02 ? `<strong>A push is already under way.</strong> New birds are landing today, and the most land on ${fmtDay(days[pk].date,true)}${m.arrive[pk]>=.06?", when it looks strong":", a modest peak"}.` : `<strong>Next push of new birds at Minden:</strong> the most land on ${fmtDay(days[pk].date,true)}${m.arrive[pk]>=.06?", and it looks strong":", a modest one"}.`) : `<strong>No real push of new birds</strong> is expected at Minden this week.`]);
-  if (lp>=0) say.push([0, `<strong>Last peak:</strong> ${fmtDay(days[lp].date)}, ${t0-lp} day${t0-lp===1?"":"s"} ago. Those birds have had time to get wary.`]);
-  $("heatSay").innerHTML = say.map(([hot,t])=>`<li${hot?' class="hotline"':""}>${t}</li>`).join("");
+  const say = [], wd = k => fmtDay(days[k].date).split(",")[0], dn = k => +days[k].date.slice(8);
+  say.push({c:now.length?"var(--hot)":"var(--muted)", big:now.length, unit:now.length===1?"stop":"stops", t:"Cold enough to move birds today", d:now.length?now.join(", "):"Ducks up north have no reason to leave yet"});
+  say.push({c:soon.length?"var(--amber)":"var(--muted)", big:soon.length, unit:soon.length===1?"stop":"stops", t:"Turning cold in the forecast", d:soon.length?soon.join(", "):"No new cold snaps in the next 7 days"});
+  const strong = m.arrive[pk]>=.06, any = m.arrive[pk]>=.02, under = m.arrive[t0]>=.02;
+  say.push(any ? {c:strong?"var(--accent)":"var(--amber)", big:pk===t0?"Now":dn(pk), unit:pk===t0?"today":wd(pk), t:pk===t0?"Most new birds land today":under?"Push under way, most birds land":"Next push, most birds land", d:(pk===t0?"Today is the biggest day of this push":fmtDay(days[pk].date,true)+(under?". Birds are already landing today":""))+(strong?". It looks strong":". A modest one")}
+    : {c:"var(--muted)", big:"–", unit:"none", t:"Next push of new birds", d:"No real push expected at Minden this week"});
+  say.push(lp>=0 ? {c:"var(--ice)", big:t0-lp, unit:t0-lp===1?"day ago":"days ago", t:"Last peak of new birds", d:fmtDay(days[lp].date)+". Those birds have had time to get wary"}
+    : {c:"var(--muted)", big:"–", unit:"none", t:"Last peak of new birds", d:"No real push in the past two weeks"});
+  $("heatSay").innerHTML = say.map(x=>`<li style="--c:${x.c}"><div class="dial"><b>${x.big}</b><span>${x.unit}</span></div><div><div class="t">${x.t}</div><div class="d">${esc(x.d)}</div></div></li>`).join("");
 
   const mx = Math.max(.05,...m.arrive);
   $("arr").innerHTML = m.arrive.map((a,i)=>`<div class="col${i>t0?" fut":""}${i===t0?" now":""}" title="${fmtDay(days[i].date)}: ${a>=.06?"strong push":a>=.02?"modest push":a>.005?"a trickle":"almost none"}"><div class="tag">${i===pk&&a>=.02?"Most birds":i===lp?"Last peak":""}</div><div class="box"><i style="height:${(a/mx*100).toFixed(1)}%"></i></div><div class="d">${i===t0?"Today":dnum(days[i])}</div></div>`).join("");
