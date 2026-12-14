@@ -155,6 +155,9 @@ button:hover{border-color:var(--accent)}
 #map .st{fill:none;stroke:var(--muted);stroke-opacity:.45;stroke-width:1}
 #map .coast{fill:none;stroke:var(--ice);stroke-width:1.5;opacity:.7}
 #map text{font:600 12px var(--body);fill:var(--ink)}
+#map .route{fill:none;stroke:var(--hot);stroke-width:1;stroke-dasharray:1 5;opacity:.45}
+#map .flock circle{fill:var(--hot)}
+#map .flock use{color:var(--panel)}
 #map .flow{fill:none;stroke:var(--hot);stroke-linecap:round;stroke-dasharray:3 7;animation:fly 1.2s linear infinite}
 @keyframes fly{to{stroke-dashoffset:-10}}
 .daybox{border:2px solid var(--accent);border-radius:12px;padding:14px;margin-top:12px;background:var(--bg)}
@@ -224,7 +227,7 @@ th{color:var(--muted);font-weight:600;font-size:.88rem}
   <div class="two">
     <div class="panel" data-tab="map" id="mapPanel">
       <h3 style="font-size:1.3rem">Flyway map</h3>
-      <p class="sub mapnote" style="margin:.2em 0 .6em">Dot color is how severe the weather is. Dashed orange lines are birds the model has landing at Minden that day, drawn from the stop they left one to three days earlier. The small arrow is that day's wind. The box under the map sums up the day you pick.</p>
+      <p class="sub mapnote" style="margin:.2em 0 .6em">Dot color is how severe the weather is. An orange duck marker is a flock on its way to Minden: it leaves a stop when the weather turns cold, moves down the dotted route day by day, and lands one to three days later. Step through the days to watch it travel. The small arrow is that day's wind. The box under the map sums up the day you pick.</p>
       <div class="mapwrap"><svg id="map" viewBox="0 0 420 500" role="img" aria-label="Map of staging areas north of Minden colored by weather severity"></svg><div id="pop" hidden></div><div class="taphint sub">Tap a dot for that stop's details</div></div>
       <div class="daybox">
         <div class="dayctrl">
@@ -246,6 +249,7 @@ th{color:var(--muted);font-weight:600;font-size:.88rem}
         <span><b style="background:var(--w3)"></b>Pushing birds out</span>
         <span><b style="background:var(--w4)"></b>Hard freeze-out</span>
         <span><b style="background:var(--panel);border:3px solid var(--w4)"></b>Ring: already emptied</span>
+        <span><b style="background:var(--hot);border-radius:50%"></b>Duck marker: flock in the air</span>
       </div>
     </div>
     <div class="panel flighty" style="min-width:0" data-tab="cold">
@@ -732,8 +736,17 @@ function renderMap(m,i){
   g += STATES.map(([n,la,lo])=>{const [x,y]=PX(lo,la);return `<text class="stl" x="${x}" y="${y}" text-anchor="middle">${n}</text>`;}).join("");
   g += `<path d="M396,40 v-26 m-6,8 l6,-8 6,8" fill="none" stroke="var(--muted)" stroke-width="1.5"/><text x="396" y="54" text-anchor="middle" class="stl">N</text>`;
   for (const s of m.sites.slice(1)){
-    const [x,y] = PX(s.lon,s.lat), flow = i-s.lag>=0 ? s.w*s.days[i-s.lag].dep : 0;
-    if (flow>.003) g += `<path class="flow" stroke-width="${clamp(flow*90,1.2,7).toFixed(1)}" d="M${x},${y}Q${(+x+ +hx)/2-18},${(+y+ +hy)/2} ${hx},${hy}"/>`;
+    const [x,y] = PX(s.lon,s.lat).map(Number), X = +hx, Y = +hy, cx = (x+X)/2-18, cy = (y+Y)/2;
+    for (let k=0; k<=s.lag; k++){               // every flock in the air: left k days ago, lands in lag-k days
+      const j = i-k; if (j<0) continue;
+      const flow = s.w*s.days[j].dep; if (flow<=.003) continue;
+      const t = Math.max(k/s.lag, .16), w = clamp(flow*90,1.2,7).toFixed(1);   // nudge a just-departed flock off its dot so it shows
+      const ax = x+(cx-x)*t, ay = y+(cy-y)*t;   // control point of the part already flown
+      const bx = (1-t)*(1-t)*x+2*(1-t)*t*cx+t*t*X, by = (1-t)*(1-t)*y+2*(1-t)*t*cy+t*t*Y;
+      g += `<path class="route" d="M${x},${y}Q${cx},${cy} ${X},${Y}"/>`;
+      if (t>0) g += `<path class="flow" stroke-width="${w}" d="M${x},${y}Q${ax.toFixed(1)},${ay.toFixed(1)} ${bx.toFixed(1)},${by.toFixed(1)}"/>`;
+      if (t<1) g += `<g class="flock" transform="translate(${bx.toFixed(1)},${by.toFixed(1)})"><circle r="9"/><use href="#fly" x="-8" y="-4.500" width="16" height="8"/><title>${esc(s.name)}: left ${fmtDay(s.days[j].date)}, lands ${j+s.lag<m.n?fmtDay(m.home.days[j+s.lag].date):"later"}</title></g>`;
+    }
   }
   for (const s of m.sites.slice(1)){
     const d = s.days[i], [x,y] = PX(s.lon,s.lat), a = (d.dir+180)*Math.PI/180, L = clamp(d.wind,4,30)*.75;
@@ -762,6 +775,8 @@ function renderMap(m,i){
   const lv = a>=.06?["Strong push","var(--accent)"] : a>=.02?["Modest push","var(--amber)"] : a>.005?["A trickle","var(--muted)"] : ["Almost none","var(--muted)"];
   const rows = [];
   rows.push([lv[1], off===0?"Landing at Minden now":off<0?"Landed at Minden this day":"Landing at Minden this day", `<b class="hl" style="--c:${lv[1]}">${lv[0]}</b>`, land.length ? "These birds left " + chips(land,"var(--accent)") : "No new birds arriving"]);
+  const air = []; m.sites.slice(1).forEach(s=>{ for (let k=1;k<s.lag;k++){ const j=i-k; if (j>=0 && s.w*s.days[j].dep>.003) air.push(`${s.name.split(",")[0]}: left ${fmtDay(s.days[j].date).split(",")[0]}, lands ${dayName(j+s.lag)}`); } });
+  if (air.length) rows.push(["var(--hot)", "In the air, on the way", `<b class="hl" style="--c:var(--hot)">${air.length} flock${air.length===1?"":"s"}</b>`, chips(air,"var(--hot)")]);
   rows.push([going.length?"var(--hot)":"var(--muted)", off===0?"Coming next: leaving the cold now":"Coming next: leaving the cold this day", going.length ? `<b class="hl" style="--c:var(--hot)">${going.length} stop${going.length===1?"":"s"}</b>` : `<b class="hl" style="--c:var(--muted)">None</b>`, going.length ? "Cold enough to move birds at " + chips(going,"var(--hot)") : "No stop is cold enough to send new birds your way"]);
   if (grp["Building"]) rows.push(["var(--amber)", "Getting cold", `<b class="hl" style="--c:var(--amber)">${grp["Building"].length}</b>`, chips(grp["Building"],"var(--amber)")]);
   if (hold.length) rows.push(["var(--muted)", "Mild, birds staying put", `<b class="hl" style="--c:var(--muted)">${hold.length}</b>`, chips(hold,"var(--muted)")]);
