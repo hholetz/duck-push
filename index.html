@@ -133,6 +133,9 @@ button:hover{border-color:var(--accent)}
 .day{background:var(--panel);box-shadow:0 0 0 1px var(--line);padding:18px 24px;display:flex;flex-direction:column;gap:12px;min-width:0}
 .day.best{box-shadow:0 0 0 1px var(--line),inset 0 0 0 3px var(--accent)}
 .day.closed{opacity:.55}
+.day.off>*:not(.clubtag){opacity:.5}
+.clubtag{align-self:flex-start;font-size:.8rem;font-weight:700;border-radius:999px;padding:1px 12px;border:1.5px dashed var(--muted);color:var(--muted)}
+.clubtag.yes{border:0;background:var(--accent);color:var(--panel)}
 .day .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .day .dname{font:600 1.35rem var(--display)}
 .day .call{font-weight:600}
@@ -157,7 +160,7 @@ button:hover{border-color:var(--accent)}
 </style>
 <section class="panel" data-tab="go">
   <h2><svg class="ico"><use href="#fly"/></svg>When should we go?</h2>
-  <p class="sub" style="margin:.3em 0 .4em">Each morning gets a score out of 100. Green tags help the hunt, orange tags hurt it. The colored bar shows where the points came from.</p>
+  <p class="sub" style="margin:.3em 0 .4em">Each morning gets a score out of 100. Your club days (Wednesday, Saturday until noon, Sunday) are marked, and the best one is outlined. Green tags help the hunt, orange tags hurt it. The colored bar shows where the points came from.</p>
   <div class="scale">
     <span style="--c:var(--accent)"><b>70+</b>Prime, go</span>
     <span style="--c:var(--amber)"><b>55–69</b>Good, worth it</span>
@@ -392,7 +395,7 @@ ul.tight{margin:.6em 0 0;padding-left:1.1em} ul.tight li{margin:.5em 0}
         <li><b>Dawn wind and sky, up to 20:</b> a 6 to 18 mph wind is best, cloud beats clear sky, a little rain or snow helps, cold helps. Fog takes points away.</li>
         <li><b>Moon, up to 6:</b> the darker the night, the more birds need to feed at first light.</li>
         <li><b>Local ice, up to 5:</b> a couple of hard-freeze nights bunch birds on open water. A full freeze-up scores lower.</li>
-        <li><b>Hunting pressure, up to 5:</b> weekdays score higher than weekends.</li>
+        <li><b>Rested ground, up to 5:</b> your club hunts Wednesday, Saturday until noon, and Sunday. A day scores higher when the ground has sat unhunted for two days first, and lower the day after a hunt.</li>
       </ul>
       <h3>What it cannot see</h3>
       <ul>
@@ -448,6 +451,7 @@ ul.tight{margin:.6em 0 0;padding-left:1.1em} ul.tight li{margin:.5em 0}
   #week button b{font:700 1.15rem var(--display);color:var(--c)}
   #week button.best{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
   #week button.closed{opacity:.5}
+  #week button.off{opacity:.45;border-style:dashed}
   #days{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:0 16px;gap:10px;border:0;scrollbar-width:none}
   #days::-webkit-scrollbar{display:none}
   .day{flex:0 0 86%;scroll-snap-align:center;border-radius:16px;padding:16px;min-width:0}
@@ -513,6 +517,8 @@ const SITES = [
 ];
 // Nevada Northwest Zone duck season, 2026-27. Confirm with NDOW each year.
 const SEASON = [["2026-10-17","2027-01-03"],["2027-01-06","2027-01-31"]];
+// Days the club hunts: 0 = Sunday ... 6 = Saturday. "noon" ends the hunt at 12:00.
+const HUNT_DAYS = {3:"full", 6:"noon", 0:"full"};
 const PAST = 14, AHEAD = 8;
 const PTS = {push:50, front:14, dawn:20, moon:6, ice:5, crowd:5};
 const FADE = [1, .7, .3, .1];   // how much birds count on the day they land, then 1, 2 and 3 days later
@@ -594,7 +600,8 @@ function buildModel(daily, hourly){
     const moon = moonIllum(d.date);
     let streak = 0; for (let k=i; k>=0 && home.days[k].lo<25; k--) streak++;
     const locked = streak>=6 && d.hi<34;
-    const dow = new Date(d.date+"T12:00:00").getDay(), weekday = dow>=1 && dow<=5;
+    const dow = new Date(d.date+"T12:00:00").getDay(), club = HUNT_DAYS[dow]||null;
+    let rest = 1; while (rest<7 && !HUNT_DAYS[(dow-rest+7)%7]) rest++;
 
     const windPts = wind==null?.5 : wind<3?.15 : wind<6?.5 : wind<=18?1 : wind<=25?.6 : .25;
     const cloudPts = cloud==null?.5 : cloud>=70?1 : cloud>=30?.6 : .3;
@@ -606,7 +613,7 @@ function buildModel(daily, hourly){
       dawn: Math.max(0, PTS.dawn*(.48*windPts + .24*cloudPts + .16*wetPts + .12*(temp!=null&&temp<28?1:0)) - (fog?5:0)),
       moon: PTS.moon*(1-moon.f),
       ice: PTS.ice*(locked?.45 : streak>=2?1 : .4),
-      crowd: PTS.crowd*(weekday?1:.2)
+      crowd: PTS.crowd*(rest>=3?1:rest===2?.7:.3)
     };
     const total = Math.round(Object.values(s).reduce((a,b)=>a+b,0));
     const chips = [];
@@ -616,10 +623,10 @@ function buildModel(daily, hourly){
     if (fog) chips.push(["Fog","dn"]);
     if (moon.f<.25) chips.push(["Dark moon","up"]); else if (moon.f>.8) chips.push(["Bright moon","dn"]);
     if (locked) chips.push(["Ponds locked, hunt moving water","dn"]); else if (streak>=2) chips.push(["Skim ice","up"]);
-    if (weekday) chips.push(["Weekday","up"]);
+    if (rest>=3) chips.push(["Ground rested "+(rest-1)+" days","up"]); else if (rest===1) chips.push(["Hunted the day before","dn"]);
     const top = Object.entries(from[i-1]||{}).concat(Object.entries(from[i]||{})).sort((a,b)=>b[1]-a[1])[0];
     mornings.push({i, date:d.date, total, s, chips, wind, gust, dir, cloud, temp, precip, moon, streak, locked, drop, dP,
-      shoot: new Date(new Date(sr).getTime()-30*6e4), sunset:sun.sunset[i], open:inSeason(d.date), source: top&&top[1]>.004?top[0]:null, fresh});
+      shoot: new Date(new Date(sr).getTime()-30*6e4), sunset:sun.sunset[i], open:inSeason(d.date), club, source: top&&top[1]>.004?top[0]:null, fresh});
   }
   return {sites, home, n, t0, arrive, mornings};
 }
@@ -629,19 +636,19 @@ const call = t => t>=70?"go" : t>=55?"worth it" : t>=40?"maybe" : "skip";
 const tone = t => t>=70?"var(--accent)" : t>=55?"var(--amber)" : t>=40?"var(--muted)" : "var(--line)";
 const wsiCol = w => w<0?"var(--w0)" : w<4?"var(--w1)" : w<WSI_GO?"var(--w2)" : w<14?"var(--w3)" : "var(--w4)";
 const wsiWord = (w,left) => left<.12?"Emptied out" : w<0?"Holding" : w<4?"Cooling" : w<WSI_GO?"Building" : w<14?"Pushing" : "Freeze-out";
-const SPLIT = [["push","Fresh birds from the north","var(--hot)"],["front","Front just passed","var(--amber)"],["dawn","Dawn wind and sky","var(--accent)"],["moon","Dark moon","var(--ice)"],["ice","Local ice","var(--muted)"],["crowd","Hunting pressure","var(--ink)"]];
+const SPLIT = [["push","Fresh birds from the north","var(--hot)"],["front","Front just passed","var(--amber)"],["dawn","Dawn wind and sky","var(--accent)"],["moon","Dark moon","var(--ice)"],["ice","Local ice","var(--muted)"],["crowd","Rested ground","var(--ink)"]];
 const time12 = d => d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:TZ});
 
 function renderVerdict(m){
   const nowH = +new Intl.DateTimeFormat("en-US",{timeZone:TZ,hour:"numeric",hour12:false}).format(new Date());
-  const pool = m.mornings.filter((x,k)=>x.open && !(k===0 && nowH>=11));
+  const pool = m.mornings.filter((x,k)=>x.open && x.club && !(k===0 && nowH>=11));
   const st = $("season"), openToday = inSeason(todayISO());
   st.textContent = openToday ? "Season open" : "Season closed today"; st.style.color = openToday?"var(--accent)":"var(--hot)";
-  if (!pool.length){ $("vScore").textContent="–"; $("vLabel").textContent=""; $("vHead").textContent="No open-season mornings in the next 8 days"; $("vWhy").textContent="Season dates are set at the top of the script. Confirm them with NDOW."; return null; }
+  if (!pool.length){ $("vScore").textContent="–"; $("vLabel").textContent=""; $("vHead").textContent="No club hunt days in season in the next 8 days"; $("vWhy").textContent="Club days and season dates are set at the top of the script. Confirm season dates with NDOW."; return null; }
   const best = pool.reduce((a,b)=>b.total>a.total?b:a);
   $("vScore").textContent = best.total; $("vLabel").textContent = label(best.total)+", "+call(best.total);
   $("verdict").style.borderLeftColor = tone(best.total);
-  $("vHead").textContent = "Best morning ahead: " + fmtDay(best.date,true);
+  $("vHead").textContent = "Best club day ahead: " + fmtDay(best.date,true) + (best.club==="noon"?" (half day)":"");
   const why = [];
   if (best.s.push>=PTS.push*.4) why.push("the model has new birds arriving" + (best.source?", mostly out of "+best.source:""));
   else why.push("no real push from the north is showing, so you are hunting resident and stale birds");
@@ -649,25 +656,27 @@ function renderVerdict(m){
   if (best.wind!=null) why.push("dawn wind "+compass(best.dir)+" "+Math.round(best.wind)+" mph");
   why.push("moon "+Math.round(best.moon.f*100)+"% lit");
   const next = pool.filter(x=>x!==best).sort((a,b)=>b.total-a.total)[0];
-  $("vWhy").textContent = why.join("; ")+". Legal shooting starts "+time12(best.shoot)+"."+(next?" Runner-up: "+fmtDay(next.date)+" at "+next.total+".":"");
+  const off = m.mornings.filter((x,k)=>x.open && !x.club && x.total>best.total && !(k===0 && nowH>=11)).sort((a,b)=>b.total-a.total)[0];
+  $("vWhy").textContent = why.join("; ")+". Legal shooting starts "+time12(best.shoot)+(best.club==="noon"?", club hunt ends at noon":"")+"."+(next?" Next best club day: "+fmtDay(next.date)+" at "+next.total+".":"")+(off?" "+fmtDay(off.date)+" scores higher ("+off.total+") but is not a club day.":"");
   return best;
 }
 
 function renderDays(m,best){
   $("days").innerHTML = m.mornings.map((x,k) => `
-    <article class="day${x===best?" best":""}${x.open?"":" closed"}">
+    <article class="day${x===best?" best":""}${x.open?"":" closed"}${x.club?"":" off"}">
+      <div class="clubtag ${x.club?"yes":""}">${x.club?(x.club==="noon"?"Club day, until noon":"Club day, full day"):"Not a club day"}</div>
       <div class="top"><div><div class="dname">${k===0?"Today":fmtDay(x.date)}</div><div class="call" style="color:${x.total>=55?tone(x.total):"var(--muted)"}">${x.open?label(x.total)+", "+call(x.total):"Season closed"}</div></div>
         <div class="ring" style="--v:${x.total};--c:${tone(x.total)}"><span>${x.total}</span></div></div>
       <div class="split" title="Where the points came from">${SPLIT.map(([k2,,c])=>`<i style="width:${x.s[k2]}%;background:${c}"></i>`).join("")}</div>
       <dl class="facts">
-        <dt>Legal light</dt><dd>${time12(x.shoot)} to ${time12(new Date(x.sunset))}</dd>
+        <dt>Legal light</dt><dd>${time12(x.shoot)} to ${x.club==="noon"?"noon (club half day)":time12(new Date(x.sunset))}</dd>
         <dt>At dawn</dt><dd>${x.temp==null?"n/a":Math.round(x.temp)+"°F"}, ${x.cloud==null?"":x.cloud>=70?"overcast":x.cloud>=30?"broken cloud":"clear"}${x.precip>=.01?", precip":""}</dd>
         <dt>Wind</dt><dd>${x.wind==null?"n/a":compass(x.dir)+" "+Math.round(x.wind)+" mph, gusts "+Math.round(x.gust)}</dd>
         <dt>Moon</dt><dd>${x.moon.name}, ${Math.round(x.moon.f*100)}%</dd>
       </dl>
       <div class="chips">${x.chips.map(([t,c])=>`<span class="chip ${c}">${t}</span>`).join("")}</div>
     </article>`).join("");
-  $("week").innerHTML = m.mornings.map((x,k)=>`<button type="button" data-k="${k}" class="${x===best?"best":""}${x.open?"":" closed"}" style="--c:${x.total>=55?tone(x.total):"var(--ink)"}" aria-label="${fmtDay(x.date)}: ${x.total}, ${label(x.total)}">${k===0?"Now":fmtDay(x.date).slice(0,3)}<b>${x.total}</b></button>`).join("");
+  $("week").innerHTML = m.mornings.map((x,k)=>`<button type="button" data-k="${k}" class="${x===best?"best":""}${x.open?"":" closed"}${x.club?"":" off"}" style="--c:${x.total>=55?tone(x.total):"var(--ink)"}" aria-label="${fmtDay(x.date)}: ${x.total}, ${label(x.total)}">${k===0?"Now":fmtDay(x.date).slice(0,3)}<b>${x.total}</b></button>`).join("");
   const toCard = k => { const box = $("days"), c = box.children[k]; if (c) box.scrollTo({left:c.offsetLeft-(box.clientWidth-c.clientWidth)/2, behavior:"smooth"}); };
   $("week").querySelectorAll("button").forEach(b=>b.onclick=()=>toCard(+b.dataset.k));
   if (best){ const k = m.mornings.indexOf(best), box = $("days"), c = box.children[k]; if (c && box.scrollWidth>box.clientWidth) box.scrollLeft = c.offsetLeft-(box.clientWidth-c.clientWidth)/2;
