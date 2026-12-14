@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carson Valley duck push</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600&family=Zilla+Slab:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a dawn marsh scene holds the verdict; below it, four plain questions, each in its own roomy panel. */
+:root{
+  --bg:#e6eadf; --panel:#f8f9f3; --ink:#1b282a; --muted:#56655f; --line:#cdd6c9;
+  --accent:#1f6b4f; --hot:#c4520f; --amber:#a87305; --ice:#35769e;
+  --w0:#b9c9b4; --w1:#d9cf9a; --w2:#e3b04b; --w3:#dd7a2b; --w4:#b8401c;
+  --display:"Zilla Slab",Georgia,serif;
+  --body:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --ducks:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='300'%3E%3Cg fill='%237d917f' fill-opacity='.13'%3E%3Cpath transform='translate(40 50)' d='M2,24 q8,-3 14,-2 l6,-1 q6,-14 16,-18 q-3,9 -3,17 q8,0 14,3 l6,-2 q3,-1 5,1 l4,1 l-4,1 q-2,3 -6,2 q-8,5 -20,5 q-14,1 -24,-4 z'/%3E%3Cpath transform='translate(120 82) scale(.8)' d='M2,24 q8,-3 14,-2 l6,-1 q6,-14 16,-18 q-3,9 -3,17 q8,0 14,3 l6,-2 q3,-1 5,1 l4,1 l-4,1 q-2,3 -6,2 q-8,5 -20,5 q-14,1 -24,-4 z'/%3E%3Cpath transform='translate(280 210) scale(.65)' d='M2,24 q8,-3 14,-2 l6,-1 q6,-14 16,-18 q-3,9 -3,17 q8,0 14,3 l6,-2 q3,-1 5,1 l4,1 l-4,1 q-2,3 -6,2 q-8,5 -20,5 q-14,1 -24,-4 z'/%3E%3C/g%3E%3C/svg%3E");
+  --reeds:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='150'%3E%3Cg stroke='%236f8f7a' stroke-opacity='.3' stroke-width='3' fill='none' stroke-linecap='round'%3E%3Cpath d='M60,150 V40 M100,150 V62 M135,150 V28 M60,150 q-14,-50 -30,-74 M100,150 q14,-40 30,-54 M135,150 q-8,-40 -22,-58 M135,150 q10,-44 24,-66'/%3E%3C/g%3E%3Cg fill='%238a6a4a' fill-opacity='.38'%3E%3Crect x='56' y='34' width='8' height='30' rx='4'/%3E%3Crect x='96' y='56' width='8' height='26' rx='4'/%3E%3Crect x='131' y='22' width='8' height='32' rx='4'/%3E%3C/g%3E%3C/svg%3E");
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e181b; --panel:#16262b; --ink:#e8eee8; --muted:#9db0aa; --line:#2a4045;
+  --accent:#62c79a; --hot:#f59a58; --amber:#e8bd5c; --ice:#8cc0e0;
+  --w0:#2c4a3f; --w1:#5d5a33; --w2:#a47d24; --w3:#cf6c22; --w4:#e2532a; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0e181b; --panel:#16262b; --ink:#e8eee8; --muted:#9db0aa; --line:#2a4045;
+  --accent:#62c79a; --hot:#f59a58; --amber:#e8bd5c; --ice:#8cc0e0;
+  --w0:#2c4a3f; --w1:#5d5a33; --w2:#a47d24; --w3:#cf6c22; --w4:#e2532a; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg) var(--ducks) 0 0/420px 300px;color:var(--ink);font:400 17px/1.55 var(--body);font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:var(--display);font-weight:600;margin:0;text-wrap:balance}
+h2{font-size:1.7rem;line-height:1.2;display:flex;align-items:center;gap:10px}
+h2 .ico{width:34px;height:18px;flex:none;color:var(--accent)}
+a{color:var(--accent)}
+button,input{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:600}
+button:hover{border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1320px;margin:12px auto;display:flex;flex-direction:column;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+@media (max-width:1344px){.wrap{margin:12px}}
+.panel{background-color:var(--panel);padding:24px}
+.reedy{background-image:var(--reeds);background-repeat:no-repeat;background-position:right 6px bottom -4px}
+.flighty{background-image:var(--ducks);background-repeat:no-repeat;background-position:right -150px top -30px}
+.sub{color:var(--muted);font-size:1rem;max-width:68ch}
+.pill{display:inline-block;border-radius:99px;padding:2px 12px;font-size:.88rem;font-weight:600;border:1.5px solid currentColor}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="fly" viewBox="0 0 68 32"><path fill="currentColor" d="M2,24 q8,-3 14,-2 l6,-1 q6,-14 16,-18 q-3,9 -3,17 q8,0 14,3 l6,-2 q3,-1 5,1 l4,1 l-4,1 q-2,3 -6,2 q-8,5 -20,5 q-14,1 -24,-4 z"/></symbol>
+  <symbol id="sit" viewBox="0 0 36 18"><path fill="currentColor" d="M1,12 q3,-6 12,-6 q4,0 7,2 q-1,-7 4,-7 q4,0 4,4 l5,1 l-5,1 q0,8 -8,8 h-14 q-5,0 -5,-3 z"/></symbol>
+  <symbol id="reed" viewBox="0 0 40 120"><g stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"><path d="M20,120 V8 M20,120 q-10,-50 -17,-66 M20,120 q8,-40 17,-56"/></g><rect x="16" y="16" width="8" height="28" rx="4" fill="currentColor"/></symbol>
+</defs></svg>
+<div class="wrap">
+
+<style>
+.hero{position:relative;overflow:hidden;color:#f3f6f1;background:#1c2f45;
+  --accent:#7fdcb0;--hot:#ffab73;--muted:#d3dcd6;--line:rgba(255,255,255,.3);--panel:rgba(9,17,23,.55);--ink:#f3f6f1}
+.hero>svg{position:absolute;inset:0;width:100%;height:100%}
+.hero-in{position:relative;padding:26px 26px 30px;display:flex;flex-direction:column;gap:22px;min-height:340px}
+.hero header{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between}
+.hero h1{font-size:2.6rem;line-height:1.05;font-weight:700;text-shadow:0 2px 12px rgba(0,0,0,.45)}
+.hero .sub{text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.hmeta{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.hmeta .pill{background:rgba(9,17,23,.55)}
+#verdict{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;max-width:640px;margin-top:auto;
+  background:rgba(9,17,23,.74);border:1px solid rgba(255,255,255,.18);border-left:6px solid var(--accent);border-radius:12px;padding:18px 20px;backdrop-filter:blur(3px)}
+#verdict .eyebrow{font-size:.85rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+#verdict .big{font:700 4.4rem/1 var(--display);text-align:center}
+#verdict .lab{font:600 1.05rem var(--display);text-align:center}
+#verdict h3{font-size:1.65rem;line-height:1.2}
+#vWhy{margin:.4em 0 0;font-size:1.02rem;color:#e3e9e4}
+#err{display:none;border-color:var(--hot);color:var(--hot)}
+@media (max-width:560px){#verdict{grid-template-columns:1fr}.hero h1{font-size:2rem}}
+</style>
+<section class="hero">
+  <svg viewBox="0 0 1200 380" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#172a42"/><stop offset=".45" stop-color="#4b5478"/><stop offset=".8" stop-color="#d2835a"/><stop offset="1" stop-color="#f6c47c"/></linearGradient>
+      <linearGradient id="h2o" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c98a62"/><stop offset=".35" stop-color="#5c5f72"/><stop offset="1" stop-color="#16262f"/></linearGradient>
+    </defs>
+    <rect width="1200" height="240" fill="url(#sky)"/>
+    <circle cx="905" cy="238" r="46" fill="#ffe6ad"/>
+    <path d="M0,240 V176 L80,140 150,168 230,116 300,160 380,128 470,172 560,144 650,186 740,158 830,192 920,150 1010,180 1100,138 1200,172 V240z" fill="#3a4562"/>
+    <path d="M230,116 l-22,15 14,-3 10,9 12,-8 16,6z M1100,138 l-24,13 15,-2 9,8 12,-7 14,3z M380,128 l-18,12 12,-2 8,7 10,-6 12,4z" fill="#dfe6f0" opacity=".75"/>
+    <path d="M0,240 V208 L120,190 260,212 400,188 560,216 720,198 880,220 1040,196 1200,214 V240z" fill="#27324a"/>
+    <rect y="240" width="1200" height="140" fill="url(#h2o)"/>
+    <g stroke="#ffe6ad" stroke-linecap="round" opacity=".55"><path d="M870,250 h70 M882,262 h46 M860,276 h90 M888,290 h34" stroke-width="3"/></g>
+    <g stroke="#fff" stroke-opacity=".14" stroke-width="2"><path d="M60,270 h180 M420,300 h220 M640,262 h120 M150,330 h260 M700,340 h300"/></g>
+    <g color="#101826">
+      <use href="#fly" x="980" y="62" width="50" height="24"/><use href="#fly" x="938" y="44" width="46" height="22"/><use href="#fly" x="944" y="86" width="46" height="22"/>
+      <use href="#fly" x="898" y="28" width="42" height="20"/><use href="#fly" x="908" y="108" width="42" height="20"/><use href="#fly" x="860" y="14" width="38" height="18"/><use href="#fly" x="874" y="128" width="38" height="18"/>
+      <use href="#fly" x="700" y="70" width="24" height="11"/><use href="#fly" x="676" y="60" width="22" height="10"/><use href="#fly" x="680" y="84" width="22" height="10"/>
+    </g>
+    <g color="#0d151d">
+      <use href="#sit" x="760" y="292" width="54" height="27"/><use href="#sit" x="850" y="318" width="64" height="32"/><use href="#sit" x="930" y="286" width="48" height="24"/>
+      <path d="M752,320 h70 M842,352 h80 M924,311 h60" stroke="#0d151d" stroke-width="2" opacity=".6"/>
+    </g>
+    <g color="#0b1218" fill="#0b1218">
+      <circle cx="1098" cy="262" r="12"/><path d="M1084,256 q14,-16 28,-2 l14,3 v4 h-42z"/>
+      <path d="M1068,380 q-4,-88 30,-96 q34,8 32,96z"/><path d="M1106,300 L1046,218" stroke="#0b1218" stroke-width="5" stroke-linecap="round"/>
+      <path d="M1000,380 q-6,-40 10,-56 q-8,-16 4,-24 q12,-6 20,6 l12,5 -9,7 q-3,8 -9,10 q10,22 6,52z"/>
+      <use href="#reed" x="1020" y="250" width="44" height="132"/><use href="#reed" x="1050" y="290" width="34" height="100"/><use href="#reed" x="1120" y="232" width="50" height="150"/><use href="#reed" x="1150" y="270" width="40" height="120"/><use href="#reed" x="1085" y="310" width="30" height="80"/>
+      <use href="#reed" x="-6" y="240" width="48" height="144"/><use href="#reed" x="30" y="280" width="36" height="108"/><use href="#reed" x="64" y="258" width="42" height="126"/><use href="#reed" x="110" y="304" width="30" height="84"/>
+    </g>
+  </svg>
+  <div class="hero-in">
+    <header>
+      <div>
+        <h1>Carson Valley duck push</h1>
+        <div class="sub">Minden, Nevada · Pacific Flyway · <span id="updated">loading live data…</span></div>
+      </div>
+      <div class="hmeta">
+        <span id="season" class="pill"></span>
+        <button id="refresh" type="button">Refresh now</button>
+      </div>
+    </header>
+    <div id="verdict" aria-live="polite">
+      <div><div class="big" id="vScore">–</div><div class="lab" id="vLabel"></div></div>
+      <div><div class="eyebrow">The short answer</div><h3 id="vHead">Reading the flyway…</h3><p id="vWhy"></p></div>
+    </div>
+  </div>
+</section>
+<div id="err" class="panel"></div>
+
+<style>
+#days{display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));gap:1px;margin:0 -24px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.day{background:var(--panel);box-shadow:0 0 0 1px var(--line);padding:18px 24px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.day.best{box-shadow:0 0 0 1px var(--line),inset 0 0 0 3px var(--accent)}
+.day.closed{opacity:.55}
+.day .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.day .dname{font:600 1.35rem var(--display)}
+.day .call{font-weight:600}
+.ring{--v:0;--c:var(--accent);width:68px;height:68px;border-radius:50%;flex:none;display:grid;place-items:center;
+  background:conic-gradient(var(--c) calc(var(--v)*1%),var(--line) 0)}
+.ring span{width:52px;height:52px;border-radius:50%;background:var(--panel);display:grid;place-items:center;font:700 1.55rem var(--display)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:.98rem;margin:0}
+.facts dt{color:var(--muted)} .facts dd{margin:0;font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:.85rem;font-weight:600;border-radius:6px;padding:2px 9px;border:1.5px solid var(--line)}
+.chip.up{border-color:var(--accent);color:var(--accent)} .chip.dn{border-color:var(--hot);color:var(--hot)}
+.chip.up::before{content:"+ "} .chip.dn::before{content:"– "}
+.split{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line)}
+.split i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.92rem;color:var(--muted)}
+.legend b{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.scale{display:flex;flex-wrap:wrap;gap:10px;margin:.7em 0 1.1em}
+.scale span{display:inline-flex;align-items:center;gap:10px;border:1.5px solid var(--c);border-radius:999px;padding:4px 16px 4px 4px;font-weight:600;font-size:1rem}
+.scale b{background:var(--c);color:var(--panel);border-radius:999px;padding:3px 12px;font:700 1.05rem var(--display);white-space:nowrap}
+.scale .dim{border-style:dashed}
+.scale .dim b{background:transparent;color:var(--muted);border:1.5px dashed var(--muted);padding:1.5px 10.5px}
+</style>
+<section class="panel">
+  <h2><svg class="ico"><use href="#fly"/></svg>When should we go?</h2>
+  <p class="sub" style="margin:.3em 0 .4em">Each morning gets a score out of 100. Green tags help the hunt, orange tags hurt it. The colored bar shows where the points came from.</p>
+  <div class="scale">
+    <span style="--c:var(--accent)"><b>70+</b>Prime, go</span>
+    <span style="--c:var(--amber)"><b>55–69</b>Good, worth it</span>
+    <span style="--c:var(--muted)"><b>40–54</b>Fair, maybe</span>
+    <span class="dim" style="--c:var(--muted)"><b>Under 40</b>Slow, skip</span>
+  </div>
+  <div id="days"></div>
+  <div class="legend" style="margin-top:14px" id="splitLegend"></div>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(300px,440px) 1fr;gap:1px;background:var(--line)}
+.stack{display:flex;flex-direction:column;gap:1px;background:var(--line)}
+@media (max-width:900px){.two{grid-template-columns:1fr}}
+#map{width:100%;height:auto;display:block;overflow:visible}
+#map .st{fill:none;stroke:var(--muted);stroke-opacity:.45;stroke-width:1}
+#map .coast{fill:none;stroke:var(--ice);stroke-width:1.5;opacity:.7}
+#map text{font:600 12px var(--body);fill:var(--ink)}
+#map .flow{fill:none;stroke:var(--hot);stroke-linecap:round;stroke-dasharray:3 7;animation:fly 1.2s linear infinite}
+@keyframes fly{to{stroke-dashoffset:-10}}
+.daybox{border:2px solid var(--accent);border-radius:12px;padding:14px;margin-top:12px;background:var(--bg)}
+.dayhead{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;justify-content:space-between}
+.dayhead strong{font:600 1.3rem var(--display)}
+#daySum{margin:.4em 0 .8em;padding-left:1.1em} #daySum li{margin:.25em 0}
+.hint{display:block;font-weight:600;color:var(--accent)}
+.dayctl{display:flex;gap:10px;align-items:center;margin-top:8px}
+.dayctl input{flex:1;min-width:0;accent-color:var(--accent);height:28px;cursor:grab}
+.dayctl input:active{cursor:grabbing}
+.ticks{display:flex;justify-content:space-between;font-size:.85rem;padding:0 46px}
+#map .stl{font:700 13px var(--body);fill:var(--muted);opacity:.55;letter-spacing:.08em}
+.scroll{overflow-x:auto}
+#heat{display:grid;gap:3px;font-size:.8rem;min-width:640px;align-items:center}
+#heat .rl{white-space:nowrap;padding-right:10px;font-size:.95rem;line-height:1.15}
+#heat .rl small{display:block;color:var(--muted);font-size:.78rem}
+#heat .c{height:26px;border-radius:4px;border:1px solid var(--line)}
+#heat .c.on{border-color:transparent}
+#heat .hd{color:var(--muted);text-align:center;line-height:1.1}
+#heat .hd.t{color:var(--ink);font-weight:700}
+#heat .span{text-align:center;font-weight:600;color:var(--muted);border-bottom:2px solid var(--line);padding-bottom:2px;margin-bottom:2px}
+#heat .span.f{border-color:var(--accent);color:var(--accent)}
+#heat .today{outline:2px solid var(--ink);outline-offset:1px}
+#heat .stt{padding-left:10px;font-weight:600;white-space:nowrap;font-size:.9rem}
+.say{margin:.5em 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.say li{background:var(--bg);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:12px;padding:9px 14px}
+.say li.hotline{border-left-color:var(--hot)}
+#arr{display:flex;gap:3px;min-width:640px;margin-top:10px}
+#arr .col{flex:1;display:flex;flex-direction:column;align-items:center;min-width:0}
+#arr .tag{height:18px;font-size:.72rem;font-weight:700;color:var(--hot);white-space:nowrap}
+#arr .box{height:90px;width:100%;display:flex;align-items:flex-end;border-bottom:1px solid var(--muted)}
+#arr .box i{display:block;width:100%;background:var(--hot);border-radius:3px 3px 0 0;min-height:2px}
+#arr .fut .box i{background:repeating-linear-gradient(135deg,var(--hot) 0 4px,transparent 4px 7px);border:1px solid var(--hot);border-bottom:0}
+#arr .d{font-size:.75rem;color:var(--muted);margin-top:3px}
+#arr .now .d{color:var(--ink);font-weight:700}
+#arr .now .box{box-shadow:inset 0 0 0 2px var(--ink);border-radius:4px 4px 0 0}
+h3.mini{font-size:1.2rem;margin-top:22px}
+table{border-collapse:collapse;width:100%;font-size:.97rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:600;font-size:.88rem}
+.bar{display:inline-block;width:60px;height:8px;background:var(--line);border-radius:4px;vertical-align:middle;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+</style>
+<section class="stack">
+  <div class="panel" style="padding-bottom:16px"><h2><svg class="ico"><use href="#fly"/></svg>Where is the cold pushing birds?</h2>
+  <p class="sub" style="margin:.3em 0 0;max-width:none">Ducks leave a marsh when it freezes and snow covers the food. These are the stops north of you. When one turns orange, its birds head south, and some land in the Carson Valley a day or two later.</p></div>
+  <div class="two">
+    <div class="panel">
+      <h3 style="font-size:1.3rem">Flyway map</h3>
+      <p class="sub" style="margin:.2em 0 .6em">Dot color is how severe the weather is. Dashed orange lines are birds the model has landing at Minden that day, drawn from the stop they left one to three days earlier. The small arrow is that day's wind. The box under the map sums up the day you pick.</p>
+      <svg id="map" viewBox="0 0 420 500" role="img" aria-label="Map of staging areas north of Minden colored by weather severity"></svg>
+      <div class="daybox">
+        <div class="dayhead"><strong id="dayLab"></strong><span class="sub" id="dayRel"></span></div>
+        <ul id="daySum"></ul>
+        <label for="daySel" class="hint">&#8596; Drag the slider, or use the buttons, to move through the days</label>
+        <div class="dayctl">
+          <button id="dayPrev" type="button" aria-label="Previous day">&#9664;</button>
+          <input id="daySel" type="range" min="0" max="21" value="14">
+          <button id="dayNext" type="button" aria-label="Next day">&#9654;</button>
+        </div>
+        <div class="ticks sub"><span>14 days ago</span><span>Today</span><span>7 days ahead</span></div>
+        <div class="dayctl" style="justify-content:center"><button id="dayPlay" type="button">Play all days</button><button id="dayNow" type="button">Back to today</button></div>
+      </div>
+      <div class="legend" style="margin-top:10px">
+        <span><b style="background:var(--w0)"></b>Mild, birds stay put</span>
+        <span><b style="background:var(--w2)"></b>Getting cold</span>
+        <span><b style="background:var(--w3)"></b>Pushing birds out</span>
+        <span><b style="background:var(--w4)"></b>Hard freeze-out</span>
+        <span><b style="background:var(--panel);border:3px solid var(--w4)"></b>Ring: already emptied</span>
+      </div>
+    </div>
+    <div class="panel flighty" style="min-width:0">
+      <h3 style="font-size:1.3rem">What the cold is doing, in plain words</h3>
+      <ul id="heatSay" class="say"></ul>
+      <h3 class="mini">When new birds should reach Minden</h3>
+      <p class="sub" style="margin:0">One bar per day. Taller bar, more new birds. Solid bars already happened; striped bars are the forecast.</p>
+      <div class="scroll"><div id="arr"></div></div>
+      <h3 class="mini">Where it is cold enough to move birds</h3>
+      <p class="sub" style="margin:0 0 .5em">Each row is a stop north of you, farthest at the top. Each box is one day. An empty box means mild weather and birds sitting tight. A filled box means cold is moving birds. Read across a row to see when that stop turns cold.</p>
+      <div class="legend" style="margin-bottom:8px">
+        <span><b style="background:transparent;border:1px solid var(--muted)"></b>Mild, birds stay</span>
+        <span><b style="background:var(--w2)"></b>Getting cold</span>
+        <span><b style="background:var(--w3)"></b>Cold enough, birds leaving</span>
+        <span><b style="background:var(--w4)"></b>Frozen out</span>
+      </div>
+      <div class="scroll"><div id="heat"></div></div>
+    </div>
+  </div>
+  <div class="panel">
+    <h3 style="font-size:1.3rem">Each stop today</h3>
+    <p class="sub" style="margin:0 0 .4em;max-width:none">Severity under 4 is mild. Around 7 mallards start leaving. Past 14 the marsh is frozen out. Birds left is the model's guess at how many have not yet moved on.</p>
+    <div class="scroll"><table id="stTable"></table></div>
+  </div>
+</section>
+
+<style>
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1px;background:var(--line)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.tile{background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:12px 16px;display:flex;flex-direction:column;gap:2px}
+.tile span{color:var(--muted);font-size:.9rem;font-weight:600}
+.tile strong{font:600 1.45rem/1.2 var(--display)}
+.tile small{color:var(--muted);font-size:.85rem}
+.note{background:var(--bg);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:14px;padding:12px 16px;margin:12px 0 0;font-size:1rem}
+.pills{display:flex;flex-direction:column;gap:10px;margin:14px 0 0;padding:0;list-style:none}
+.pills>li,.pills>a{display:flex;align-items:center;gap:14px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:10px 20px;color:var(--ink);text-decoration:none;min-width:0}
+.pills>a:hover{border-color:var(--accent)}
+.pills b{display:block;font-weight:600} .pills a b{color:var(--accent)}
+.pills small{display:block;color:var(--muted);font-size:.9rem}
+.pills .n{flex:none;min-width:2.6em;height:2.6em;padding:0 .5em;border-radius:999px;display:grid;place-items:center;background:var(--accent);color:var(--panel);font:700 1.05rem var(--display)}
+.pills .go{margin-left:auto;color:var(--accent);font-weight:700;flex:none}
+.brow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+.blab{flex:0 0 100%;font-size:.85rem;font-weight:600;color:var(--muted)}
+.bchip{display:inline-flex;align-items:center;gap:7px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 12px 3px 4px;font-size:.95rem}
+.bchip b{min-width:1.9em;padding:1px 6px;border-radius:999px;background:var(--accent);color:var(--panel);text-align:center;font-size:.9rem}
+details{margin-top:10px} summary{cursor:pointer;color:var(--accent);font-weight:600}
+.ebhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 0}
+.ebhead h3{font-size:1.2rem;margin-right:auto}
+#ebKey{width:100%;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:10px 18px}
+#ebSave{border-radius:999px;white-space:nowrap}
+ol.steps{margin:.6em 0;padding-left:1.3em} ol.steps li{margin:.3em 0}
+ul.tight{margin:.6em 0 0;padding-left:1.1em} ul.tight li{margin:.5em 0}
+.reedy{padding-bottom:60px}
+</style>
+<section class="three">
+  <div class="panel reedy">
+    <h2><svg class="ico"><use href="#sit"/></svg>What is it like in Minden?</h2>
+    <div class="tiles" id="local"></div>
+    <p class="note" id="localNote"></p>
+  </div>
+  <div class="panel" style="min-width:0">
+    <h2><svg class="ico"><use href="#sit"/></svg>Are birds actually here?</h2>
+    <p class="sub" style="margin:.3em 0 .6em">Real waterfowl counts that birders logged on eBird in the past 7 days. Everything else on this page is weather; this is the only headcount.</p>
+    <div id="ebSetup">
+      <ol class="pills">
+        <li><span class="n">1</span><div><b>Get a key</b><small>Sign in to eBird, then open <a href="https://ebird.org/api/keygen" target="_blank" rel="noopener">ebird.org/api/keygen</a></small></div></li>
+        <li><span class="n">2</span><div><b>Fill in the short form</b><small>eBird then shows you a key</small></div></li>
+        <li><span class="n">3</span><div><b>Paste it below, press Save key</b><small>It stays in this browser only</small></div></li>
+      </ol>
+      <p style="margin:14px 0 0"></p>
+      <label for="ebKey" class="sub">Your eBird key</label>
+      <div style="display:flex;gap:8px;margin-top:6px"><input id="ebKey" type="text" autocomplete="off" spellcheck="false"><button id="ebSave" type="button">Save key</button></div>
+    </div>
+    <div id="ebOut" class="scroll"></div>
+  </div>
+  <div class="panel reedy">
+    <h2><svg class="ico"><use href="#fly"/></svg>Worth a look by hand</h2>
+    <p class="sub" style="margin:.3em 0 0">No free live feed exists for these, so they are links.</p>
+    <div class="pills">
+      <a href="https://www.ducks.org/migrationmap" target="_blank" rel="noopener"><div><b>Ducks Unlimited migration map</b><small>Hunter reports up the flyway</small></div><span class="go">Open</span></a>
+      <a href="https://forecast.weather.gov/product.php?site=REV&issuedby=REV&product=AFD" target="_blank" rel="noopener"><div><b>NWS Reno forecast discussion</b><small>Front timing in plain words</small></div><span class="go">Open</span></a>
+      <a href="https://www.nohrsc.noaa.gov/nsa/" target="_blank" rel="noopener"><div><b>NOAA snow analysis</b><small>Measured snow cover to the north</small></div><span class="go">Open</span></a>
+      <a href="https://waterdata.usgs.gov/monitoring-location/10309000/" target="_blank" rel="noopener"><div><b>East Fork Carson River gauge</b><small>River level near Gardnerville</small></div><span class="go">Open</span></a>
+      <a href="https://www.ndow.org/" target="_blank" rel="noopener"><div><b>NDOW</b><small>Confirm season dates and limits before you go</small></div><span class="go">Open</span></a>
+    </div>
+  </div>
+</section>
+
+<style>
+#method .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 36px}
+#method p{margin:.7em 0 0}
+.foot{display:block;width:100%;height:110px;color:var(--muted);background:var(--panel)}
+.foot>*{opacity:.55}
+</style>
+<section class="panel flighty" id="method">
+  <h2><svg class="ico"><use href="#fly"/></svg>How the score works</h2>
+  <div class="cols"><p>Each staging area gets a daily weather severity index, the measure waterfowl researchers use for mallard departures: how far the mean temperature is below freezing, plus inches of snow on the ground, plus the number of days in a row it has been frozen and snow covered. Above roughly 7, mallards start leaving. The model drains each area as severity climbs, delays the birds one to three days by distance, and adds up what should be landing in the Carson Valley.</p>
+  <p>The morning score then layers on what makes those birds huntable: a front that just passed, wind and cloud at dawn, a dark moon, skim ice that concentrates birds on moving water, and lighter weekday pressure. It is a weather model, not a census. Log what you see against the score for a few weeks and change the weights at the top of this file's script to match your spots.</p></div>
+</section>
+
+<svg class="foot" viewBox="0 0 1200 110" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <path d="M0,96 h1200" stroke="currentColor" stroke-width="2"/>
+  <use href="#reed" x="20" y="6" width="34" height="100"/><use href="#reed" x="52" y="30" width="26" height="76"/><use href="#reed" x="86" y="16" width="30" height="90"/>
+  <use href="#sit" x="210" y="74" width="48" height="24"/><use href="#sit" x="290" y="78" width="40" height="20"/>
+  <use href="#reed" x="470" y="26" width="26" height="80"/><use href="#reed" x="498" y="10" width="32" height="96"/>
+  <use href="#fly" x="620" y="18" width="46" height="22"/><use href="#fly" x="676" y="34" width="40" height="19"/><use href="#fly" x="574" y="36" width="40" height="19"/>
+  <use href="#sit" x="800" y="76" width="44" height="22"/>
+  <use href="#reed" x="960" y="20" width="28" height="86"/><use href="#reed" x="990" y="4" width="34" height="102"/><use href="#reed" x="1026" y="34" width="24" height="72"/>
+  <use href="#sit" x="1100" y="78" width="40" height="20"/>
+</svg>
+
+</div>
+<script>
+/* ---------- Settings you can edit ---------- */
+const TZ = "America/Los_Angeles";
+// Index 0 is home. lag = days for birds to reach Minden, w = share of Minden's birds that stage there (sums to 1).
+const SITES = [
+  {name:"Minden",            lat:38.954, lon:-119.766},
+  {name:"Brooks, Alberta",   lat:50.56,  lon:-111.90, lag:3, w:.05, lab:"e"},
+  {name:"Freezout Lake, MT", lat:47.67,  lon:-112.03, lag:3, w:.05, lab:"e"},
+  {name:"Columbia Basin, WA",lat:47.13,  lon:-119.28, lag:2, w:.10, lab:"e"},
+  {name:"Snake River, ID",   lat:43.56,  lon:-116.66, lag:2, w:.10, lab:"e"},
+  {name:"Malheur, OR",       lat:43.27,  lon:-118.84, lag:1, w:.15, lab:"n"},
+  {name:"Summer Lake, OR",   lat:42.97,  lon:-120.77, lag:1, w:.15, lab:"w"},
+  {name:"Klamath Basin",     lat:41.88,  lon:-121.50, lag:1, w:.20, lab:"w"},
+  {name:"Bear River, UT",    lat:41.45,  lon:-112.27, lag:2, w:.05, lab:"e"},
+  {name:"Honey Lake, CA",    lat:40.30,  lon:-120.38, lag:1, w:.05, lab:"w"},
+  {name:"Stillwater, NV",    lat:39.53,  lon:-118.50, lag:1, w:.10, lab:"e"}
+];
+// Nevada Northwest Zone duck season, 2026-27. Confirm with NDOW each year.
+const SEASON = [["2026-10-17","2027-01-03"],["2027-01-06","2027-01-31"]];
+const PAST = 14, AHEAD = 8;
+const PTS = {push:35, front:20, dawn:25, moon:8, ice:7, crowd:5};
+const WSI_GO = 7.2;             // severity where mallards start leaving
+const GAUGES = "10309000,10311000"; // USGS: East Fork Carson nr Gardnerville, Carson nr Carson City
+const EBIRD_AREAS = [{name:"Carson Valley", lat:38.954, lon:-119.766, km:16},{name:"Stillwater / Lahontan Valley", lat:39.53, lon:-118.50, km:40}];
+// Listed in the order shown: the ducks you most want first.
+const GROUPS = [["Puddle ducks",["mallar3","norpin","gnwtea","amewig","gadwal","norsho","cintea","wooduc"]],
+  ["Geese and swans",["cangoo","cackgo","snogoo","rosgoo","gwfgoo","tunswa","truswa"]],
+  ["Divers",["canvas","redhea","rinduc","lessca","gresca","buffle","comgol","rudduc"]],
+  ["Mergansers and coots",["commer","hoomer","amecoo"]]];
+const EBIRD_KEY = ""; // built-in key; a key saved in the browser overrides it
+const FOWL = ["mallar3","norpin","gnwtea","amewig","gadwal","norsho","cintea","wooduc","canvas","redhea","rinduc","lessca","gresca","buffle","comgol","rudduc","commer","hoomer","cangoo","cackgo","snogoo","rosgoo","gwfgoo","tunswa","truswa","amecoo"];
+/* ------------------------------------------- */
+
+const $ = id => document.getElementById(id);
+const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const COMPASS = ["N","NE","E","SE","S","SW","W","NW"];
+const compass = d => COMPASS[Math.round(d/45)%8];
+const fmtDay = (iso,long) => new Date(iso+"T12:00:00").toLocaleDateString("en-US", long?{weekday:"long",month:"short",day:"numeric"}:{weekday:"short",month:"short",day:"numeric"});
+const todayISO = () => new Intl.DateTimeFormat("en-CA",{timeZone:TZ}).format(new Date());
+const inSeason = iso => SEASON.some(([a,b]) => iso>=a && iso<=b);
+
+function moonIllum(iso){
+  const days = (Date.parse(iso+"T12:00:00Z") - Date.UTC(2000,0,6,18,14)) / 864e5;
+  const ph = ((days % 29.530588853) + 29.530588853) % 29.530588853 / 29.530588853;
+  const names = ["New","Waxing crescent","First quarter","Waxing gibbous","Full","Waning gibbous","Last quarter","Waning crescent"];
+  return {f:(1-Math.cos(2*Math.PI*ph))/2, name:names[Math.round(ph*8)%8]};
+}
+
+/* Weather severity index per day, plus a draining "birds left" reservoir per staging area. */
+function analyseSite(d){
+  const n = d.time.length, out = [];
+  let fz = 0, sn = 0, lastSnow = 0;
+  for (let i=0;i<n;i++){
+    const hi = d.temperature_2m_max[i], lo = d.temperature_2m_min[i];
+    const meanF = (hi+lo)/2, meanC = (meanF-32)*5/9;
+    let snowIn = d.snow_depth_max[i]; snowIn = snowIn==null ? lastSnow : snowIn*12; lastSnow = snowIn;
+    fz = meanC < 0 ? fz+1 : 0;
+    sn = snowIn >= 1 ? sn+1 : 0;
+    out.push({date:d.time[i], hi, lo, meanF, snowIn, fz, sn, wsi: -meanC + fz + snowIn + sn,
+      wind:d.wind_speed_10m_max[i], dir:d.wind_direction_10m_dominant[i], newSnow:d.snowfall_sum[i]||0});
+  }
+  const leave = w => clamp((w-4)/16, 0, .5);
+  let r = 1;
+  for (let k=0;k<10;k++) r -= r*leave(out[0].wsi);   // pre-roll so places frozen long ago start empty
+  for (const o of out){ o.dep = r*leave(o.wsi); r -= o.dep; o.left = r; }
+  return out;
+}
+
+function buildModel(daily, hourly){
+  const sites = daily.map((x,i) => ({...SITES[i], days:analyseSite(x.daily)}));
+  const home = sites[0], n = home.days.length;
+  const t0 = home.days.findIndex(d => d.date === todayISO());
+  const arrive = Array(n).fill(0), from = Array.from({length:n},()=>({}));
+  sites.slice(1).forEach(s => s.days.forEach((d,i) => {
+    const j = i + s.lag; if (j<n){ arrive[j] += s.w*d.dep; from[j][s.name] = s.w*d.dep; }
+  }));
+  const H = hourly.hourly, hIdx = {}; H.time.forEach((t,i)=>hIdx[t]=i);
+  const sun = daily[0].daily;
+  const mornings = [];
+  for (let i=Math.max(t0,0); i<n; i++){
+    const d = home.days[i], prev = home.days[i-1]||d, prev2 = home.days[i-2]||prev;
+    const fresh = arrive[i] + .7*(arrive[i-1]||0) + .45*(arrive[i-2]||0) + .25*(arrive[i-3]||0);
+    const sr = sun.sunrise[i], srH = +sr.slice(11,13), srM = +sr.slice(14,16);
+    const idx = []; for (let h=srH-1; h<=srH+3; h++){ const k = hIdx[d.date+"T"+String(h).padStart(2,"0")+":00"]; if (k!=null) idx.push(k); }
+    const avg = key => idx.length ? idx.reduce((a,k)=>a+(H[key][k]??0),0)/idx.length : null;
+    const wind = avg("wind_speed_10m"), gust = idx.length?Math.max(...idx.map(k=>H.wind_gusts_10m[k]??0)):null;
+    const cloud = avg("cloud_cover"), temp = avg("temperature_2m");
+    const precip = idx.reduce((a,k)=>a+(H.precipitation[k]??0),0);
+    const vis = idx.length?Math.min(...idx.map(k=>H.visibility[k]??1e6)):1e6;
+    let sx=0, sy=0; idx.forEach(k=>{const a=(H.wind_direction_10m[k]??0)*Math.PI/180; sx+=Math.sin(a); sy+=Math.cos(a);});
+    const dir = (Math.atan2(sx,sy)*180/Math.PI+360)%360;
+    const p0 = idx.length?H.pressure_msl[idx[1]??idx[0]]:null, p1 = idx.length?H.pressure_msl[(idx[1]??idx[0])-24]:null;
+    const dP = (p0!=null && p1!=null) ? p0-p1 : 0;
+    const drop = Math.max(prev.meanF, prev2.meanF) - d.meanF;
+    const northerly = dir>=290 || dir<=60;
+    const moon = moonIllum(d.date);
+    let streak = 0; for (let k=i; k>=0 && home.days[k].lo<25; k--) streak++;
+    const locked = streak>=6 && d.hi<34;
+    const dow = new Date(d.date+"T12:00:00").getDay(), weekday = dow>=1 && dow<=5;
+
+    const windPts = wind==null?.5 : wind<3?.15 : wind<6?.5 : wind<=18?1 : wind<=25?.6 : .25;
+    const cloudPts = cloud==null?.5 : cloud>=70?1 : cloud>=30?.6 : .3;
+    const wetPts = precip>.1?.6 : precip>=.01?1 : .5;
+    const fog = vis < 2640;
+    const s = {
+      push: PTS.push*clamp(fresh/.15,0,1),
+      front: PTS.front*(.5*clamp(drop/15,0,1) + .25*clamp(dP/8,0,1) + .25*(northerly&&wind>=5?1:0)),
+      dawn: Math.max(0, PTS.dawn*(.48*windPts + .24*cloudPts + .16*wetPts + .12*(temp!=null&&temp<28?1:0)) - (fog?6:0)),
+      moon: PTS.moon*(1-moon.f),
+      ice: PTS.ice*(locked?.45 : streak>=2?1 : .4),
+      crowd: PTS.crowd*(weekday?1:.2)
+    };
+    const total = Math.round(Object.values(s).reduce((a,b)=>a+b,0));
+    const chips = [];
+    if (s.push>=PTS.push*.55) chips.push(["Fresh birds","up"]); else if (s.push<PTS.push*.12) chips.push(["No new birds","dn"]);
+    if (drop>=8 || dP>=5) chips.push(["Behind a front","up"]);
+    if (windPts===1) chips.push(["Good wind","up"]); else if (windPts<=.15) chips.push(["Dead calm","dn"]); else if (windPts===.25) chips.push(["Gale","dn"]);
+    if (fog) chips.push(["Fog","dn"]);
+    if (moon.f<.25) chips.push(["Dark moon","up"]); else if (moon.f>.8) chips.push(["Bright moon","dn"]);
+    if (locked) chips.push(["Ponds locked, hunt moving water","dn"]); else if (streak>=2) chips.push(["Skim ice","up"]);
+    if (weekday) chips.push(["Weekday","up"]);
+    const top = Object.entries(from[i-1]||{}).concat(Object.entries(from[i]||{})).sort((a,b)=>b[1]-a[1])[0];
+    mornings.push({i, date:d.date, total, s, chips, wind, gust, dir, cloud, temp, precip, moon, streak, locked, drop, dP,
+      shoot: new Date(new Date(sr).getTime()-30*6e4), sunset:sun.sunset[i], open:inSeason(d.date), source: top&&top[1]>.004?top[0]:null, fresh});
+  }
+  return {sites, home, n, t0, arrive, mornings};
+}
+
+const label = t => t>=70?"Prime" : t>=55?"Good" : t>=40?"Fair" : "Slow";
+const call = t => t>=70?"go" : t>=55?"worth it" : t>=40?"maybe" : "skip";
+const tone = t => t>=70?"var(--accent)" : t>=55?"var(--amber)" : t>=40?"var(--muted)" : "var(--line)";
+const wsiCol = w => w<0?"var(--w0)" : w<4?"var(--w1)" : w<WSI_GO?"var(--w2)" : w<14?"var(--w3)" : "var(--w4)";
+const wsiWord = (w,left) => left<.12?"Emptied out" : w<0?"Holding" : w<4?"Cooling" : w<WSI_GO?"Building" : w<14?"Pushing" : "Freeze-out";
+const SPLIT = [["push","Fresh birds from the north","var(--hot)"],["front","Front just passed","var(--amber)"],["dawn","Dawn wind and sky","var(--accent)"],["moon","Dark moon","var(--ice)"],["ice","Local ice","var(--muted)"],["crowd","Hunting pressure","var(--ink)"]];
+const time12 = d => d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:TZ});
+
+function renderVerdict(m){
+  const nowH = +new Intl.DateTimeFormat("en-US",{timeZone:TZ,hour:"numeric",hour12:false}).format(new Date());
+  const pool = m.mornings.filter((x,k)=>x.open && !(k===0 && nowH>=11));
+  const st = $("season"), openToday = inSeason(todayISO());
+  st.textContent = openToday ? "Season open" : "Season closed today"; st.style.color = openToday?"var(--accent)":"var(--hot)";
+  if (!pool.length){ $("vScore").textContent="–"; $("vLabel").textContent=""; $("vHead").textContent="No open-season mornings in the next 8 days"; $("vWhy").textContent="Season dates are set at the top of the script. Confirm them with NDOW."; return null; }
+  const best = pool.reduce((a,b)=>b.total>a.total?b:a);
+  $("vScore").textContent = best.total; $("vLabel").textContent = label(best.total)+", "+call(best.total);
+  $("verdict").style.borderLeftColor = tone(best.total);
+  $("vHead").textContent = "Best morning ahead: " + fmtDay(best.date,true);
+  const why = [];
+  if (best.s.push>=PTS.push*.4) why.push("the model has new birds arriving" + (best.source?", mostly out of "+best.source:""));
+  else why.push("no real push from the north is showing, so you are hunting resident and stale birds");
+  if (best.drop>=8) why.push("temperatures drop "+Math.round(best.drop)+"°F behind a front");
+  if (best.wind!=null) why.push("dawn wind "+compass(best.dir)+" "+Math.round(best.wind)+" mph");
+  why.push("moon "+Math.round(best.moon.f*100)+"% lit");
+  const next = pool.filter(x=>x!==best).sort((a,b)=>b.total-a.total)[0];
+  $("vWhy").textContent = why.join("; ")+". Legal shooting starts "+time12(best.shoot)+"."+(next?" Runner-up: "+fmtDay(next.date)+" at "+next.total+".":"");
+  return best;
+}
+
+function renderDays(m,best){
+  $("days").innerHTML = m.mornings.map((x,k) => `
+    <article class="day${x===best?" best":""}${x.open?"":" closed"}">
+      <div class="top"><div><div class="dname">${k===0?"Today":fmtDay(x.date)}</div><div class="call" style="color:${x.total>=55?tone(x.total):"var(--muted)"}">${x.open?label(x.total)+", "+call(x.total):"Season closed"}</div></div>
+        <div class="ring" style="--v:${x.total};--c:${tone(x.total)}"><span>${x.total}</span></div></div>
+      <div class="split" title="Where the points came from">${SPLIT.map(([k2,,c])=>`<i style="width:${x.s[k2]}%;background:${c}"></i>`).join("")}</div>
+      <dl class="facts">
+        <dt>Legal light</dt><dd>${time12(x.shoot)} to ${time12(new Date(x.sunset))}</dd>
+        <dt>At dawn</dt><dd>${x.temp==null?"n/a":Math.round(x.temp)+"°F"}, ${x.cloud==null?"":x.cloud>=70?"overcast":x.cloud>=30?"broken cloud":"clear"}${x.precip>=.01?", precip":""}</dd>
+        <dt>Wind</dt><dd>${x.wind==null?"n/a":compass(x.dir)+" "+Math.round(x.wind)+" mph, gusts "+Math.round(x.gust)}</dd>
+        <dt>Moon</dt><dd>${x.moon.name}, ${Math.round(x.moon.f*100)}%</dd>
+      </dl>
+      <div class="chips">${x.chips.map(([t,c])=>`<span class="chip ${c}">${t}</span>`).join("")}</div>
+    </article>`).join("");
+  $("splitLegend").innerHTML = SPLIT.map(([k,t,c])=>`<span><b style="background:${c}"></b>${t} (${PTS[k]})</span>`).join("");
+}
+
+/* Map: plain lat/lon projection of the interior Pacific Flyway. */
+const PX = (lon,lat) => [((lon+126)*.731*25).toFixed(1), ((53-lat)*25).toFixed(1)];
+const LINES = [
+  [[49,-123.3],[49,-103]], [[42,-124.2],[42,-111.05]], [[46.2,-123.9],[45.6,-121.2],[46,-119],[46,-116.9]],
+  [[49,-117.03],[46,-116.9],[44.3,-117.2],[42,-117.03]], [[42,-120],[39,-120],[35,-114.63]], [[42,-114.04],[37,-114.05],[36,-114.05],[35,-114.63]],
+  [[49,-116.05],[48,-116.05],[47,-114.9],[46.5,-114.3],[45.6,-114.5],[44.5,-113],[44.5,-111.05],[42,-111.05]],
+  [[45,-111.05],[45,-104.05]], [[49,-104.05],[45,-104.05]], [[49,-110],[53,-110]], [[49,-114.05],[51.5,-116.5],[53,-118.6]],
+  [[42,-111.05],[41,-111.05],[41,-109.05],[37,-109.05],[37,-114.05]]
+];
+const COAST = [[53,-129.5],[50.8,-127.8],[49.2,-123.2],[48.4,-124.7],[46.2,-124],[43,-124.4],[40.4,-124.4],[38,-123],[36.5,-121.9],[34.5,-120.5],[34,-118.5],[33,-117.3]];
+const STATES = [["WA",48.2,-121.6],["OR",44.4,-122],["CA",37.6,-120.9],["NV",40.9,-116.6],["ID",44.9,-115.2],["MT",46.9,-108.6],["UT",39.4,-111.8],["WY",43.4,-108],["AB",51.6,-113.6],["BC",51,-121.5]];
+const path = pts => "M"+pts.map(([la,lo])=>PX(lo,la).join(",")).join("L");
+function renderMap(m,i){
+  const [hx,hy] = PX(m.home.lon,m.home.lat);
+  let g = LINES.map(l=>`<path class="st" d="${path(l)}"/>`).join("") + `<path class="coast" d="${path(COAST)}"/>`;
+  g += STATES.map(([n,la,lo])=>{const [x,y]=PX(lo,la);return `<text class="stl" x="${x}" y="${y}" text-anchor="middle">${n}</text>`;}).join("");
+  g += `<path d="M396,40 v-26 m-6,8 l6,-8 6,8" fill="none" stroke="var(--muted)" stroke-width="1.5"/><text x="396" y="54" text-anchor="middle" class="stl">N</text>`;
+  for (const s of m.sites.slice(1)){
+    const [x,y] = PX(s.lon,s.lat), flow = i-s.lag>=0 ? s.w*s.days[i-s.lag].dep : 0;
+    if (flow>.003) g += `<path class="flow" stroke-width="${clamp(flow*90,1.2,7).toFixed(1)}" d="M${x},${y}Q${(+x+ +hx)/2-18},${(+y+ +hy)/2} ${hx},${hy}"/>`;
+  }
+  for (const s of m.sites.slice(1)){
+    const d = s.days[i], [x,y] = PX(s.lon,s.lat), a = (d.dir+180)*Math.PI/180, L = clamp(d.wind,4,30)*.75;
+    const empty = d.left<.12;
+    g += `<line x1="${x}" y1="${y}" x2="${(+x+Math.sin(a)*L).toFixed(1)}" y2="${(+y-Math.cos(a)*L).toFixed(1)}" stroke="var(--ink)" stroke-width="1.4" marker-end="url(#ah)"/>`;
+    g += `<circle cx="${x}" cy="${y}" r="9" fill="${empty?"var(--panel)":wsiCol(d.wsi)}" stroke="${empty?wsiCol(d.wsi):"var(--ink)"}" stroke-width="${empty?3:1}"><title>${esc(s.name)}: severity ${d.wsi.toFixed(1)}, ${wsiWord(d.wsi,d.left)}</title></circle>`;
+    const t = s.lab==="w"?[-11,3,"end"] : s.lab==="n"?[0,-11,"middle"] : [11,3,"start"];
+    g += `<text x="${+x+t[0]}" y="${+y+t[1]}" text-anchor="${t[2]}">${esc(s.name.split(",")[0])}</text>`;
+  }
+  g += `<path d="M${hx},${hy-9}l2.6,6 6.4,.6-4.8,4.3 1.5,6.3-5.7-3.4-5.7,3.4 1.5-6.3-4.8-4.3 6.4-.6z" fill="var(--accent)" stroke="var(--ink)" stroke-width=".8"/><text x="${+hx+12}" y="${+hy+14}" style="font-weight:600">Minden</text>`;
+  $("map").innerHTML = `<defs><marker id="ah" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L6,3L0,6z" fill="var(--ink)"/></marker></defs>` + g;
+  const off = i-m.t0;
+  $("dayLab").textContent = fmtDay(m.home.days[i].date,true);
+  $("dayRel").textContent = off===0?"Today" : off<0? -off+(off===-1?" day ago":" days ago") : "Forecast, "+off+(off===1?" day ahead":" days ahead");
+  const grp = {}; m.sites.slice(1).forEach(s=>{const d=s.days[i], w=wsiWord(d.wsi,d.left); (grp[w]=grp[w]||[]).push(s.name.split(",")[0]);});
+  const a = m.arrive[i], h = m.home.days[i], li = [];
+  const push = (grp["Pushing"]||[]).concat(grp["Freeze-out"]||[]);
+  const land = m.sites.slice(1).filter(s=>i-s.lag>=0 && s.w*s.days[i-s.lag].dep>.003).sort((p,q)=>q.w*q.days[i-q.lag].dep-p.w*p.days[i-p.lag].dep)
+    .map(s=>`${esc(s.name.split(",")[0])} (left ${fmtDay(s.days[i-s.lag].date).split(",")[0]})`);
+  li.push(`<strong style="color:var(--hot)">Landing at Minden this day:</strong> ${a>=.06?"a strong push":a>=.02?"a modest push":a>.005?"a trickle":"almost no new birds"}${land.length?", from "+land.join(", "):""}`);
+  li.push(push.length ? `<strong>Cold enough to start birds moving this day:</strong> ${esc(push.join(", "))}. They reach you 1 to 3 days later` : `<strong>No stop is cold enough to start new birds moving</strong> on this day`);
+  if (grp["Building"]) li.push(`Getting cold: ${esc(grp["Building"].join(", "))}`);
+  const hold = (grp["Holding"]||[]).concat(grp["Cooling"]||[]); if (hold.length) li.push(`Mild, birds staying put: ${esc(hold.join(", "))}`);
+  if (grp["Emptied out"]) li.push(`Already emptied: ${esc(grp["Emptied out"].join(", "))}`);
+  li.push(`Minden: low ${Math.round(h.lo)}°F, high ${Math.round(h.hi)}°F, wind from the ${compass(h.dir)} up to ${Math.round(h.wind)} mph${h.newSnow>0?", new snow":""}`);
+  $("daySum").innerHTML = li.map(t=>`<li>${t}</li>`).join("");
+  $("daySel").value = i;
+}
+
+function renderHeat(m){
+  const rows = m.sites.slice(1).concat([m.sites[0]]), n = m.n, t0 = m.t0, days = m.home.days;
+  const col = w => w<4?"transparent" : wsiCol(w);
+  const dnum = d => +d.date.slice(8);
+  let h = `<div></div><div class="span" style="grid-column:span ${t0}">Past ${t0} days</div><div class="span f" style="grid-column:span ${n-t0}">Today and the next ${n-t0-1} days</div><div></div>`;
+  h += `<div></div>` + days.map((d,i)=>`<div class="hd${i===t0?" t":""}">${i===t0?"Today":dnum(d)}</div>`).join("") + `<div class="hd" style="text-align:left;padding-left:10px">Today</div>`;
+  for (const s of rows){
+    const d0 = s.days[t0], home = s===m.sites[0];
+    const word = home ? (d0.wsi<4?"Mild":d0.wsi<WSI_GO?"Getting cold":"Cold") : (d0.left<.12?"Emptied":d0.wsi<4?"Mild":d0.wsi<WSI_GO?"Getting cold":"Birds leaving");
+    h += `<div class="rl">${esc(s.name)}<small>${home?"your spot":s.lag+(s.lag===1?" day":" days")+" from you"}</small></div>` +
+      s.days.map((d,i)=>`<div class="c${d.wsi>=4?" on":""}${i===t0?" today":""}" style="background:${col(d.wsi)}" title="${esc(s.name)}, ${fmtDay(d.date)}: ${d.wsi<4?"mild":d.wsi<WSI_GO?"getting cold":"cold enough to move birds"} (severity ${d.wsi.toFixed(1)}), low ${Math.round(d.lo)}°F, snow ${d.snowIn.toFixed(0)} in"></div>`).join("") +
+      `<div class="stt" style="color:${word==="Emptied"||word==="Mild"?"var(--muted)":d0.wsi>=WSI_GO?"var(--hot)":"var(--amber)"}">${word}</div>`;
+  }
+  $("heat").style.gridTemplateColumns = `max-content repeat(${n},1fr) max-content`; $("heat").innerHTML = h;
+
+  const up = m.sites.slice(1), nm = s => s.name.split(",")[0];
+  const now = up.filter(s=>s.days[t0].wsi>=WSI_GO && s.days[t0].left>=.12).map(nm);
+  const soon = up.map(s=>{ if (s.days[t0].wsi>=WSI_GO) return null; const k = s.days.findIndex((d,i)=>i>t0 && d.wsi>=WSI_GO); return k<0?null:nm(s)+" ("+fmtDay(s.days[k].date)+")"; }).filter(Boolean);
+  let pk = t0; for (let i=t0;i<n;i++) if (m.arrive[i]>m.arrive[pk]) pk = i;
+  let lp = -1; for (let i=0;i<t0;i++) if (m.arrive[i]>=.02 && (lp<0 || m.arrive[i]>m.arrive[lp])) lp = i;
+  const say = [];
+  say.push([now.length, now.length ? `<strong>Cold enough to move birds today:</strong> ${esc(now.join(", "))}.` : `<strong>No stop is cold enough to move birds today.</strong> Ducks up north have no reason to leave yet.`]);
+  say.push([0, soon.length ? `<strong>Turning cold in the forecast:</strong> ${esc(soon.join(", "))}.` : `<strong>No new cold snaps</strong> show in the 7-day forecast for the other stops.`]);
+  say.push([m.arrive[pk]>=.02, m.arrive[pk]>=.02 ? `<strong>Next push of new birds at Minden:</strong> ${pk===t0?"today":fmtDay(days[pk].date,true)}${m.arrive[pk]>=.06?", and it looks strong":", a modest one"}.` : `<strong>No real push of new birds</strong> is expected at Minden this week.`]);
+  if (lp>=0) say.push([0, `<strong>Last push:</strong> ${fmtDay(days[lp].date)}, ${t0-lp} day${t0-lp===1?"":"s"} ago. Those birds have had time to get wary.`]);
+  $("heatSay").innerHTML = say.map(([hot,t])=>`<li${hot?' class="hotline"':""}>${t}</li>`).join("");
+
+  const mx = Math.max(.05,...m.arrive);
+  $("arr").innerHTML = m.arrive.map((a,i)=>`<div class="col${i>t0?" fut":""}${i===t0?" now":""}" title="${fmtDay(days[i].date)}: ${a>=.06?"strong push":a>=.02?"modest push":a>.005?"a trickle":"almost none"}"><div class="tag">${i===pk&&a>=.02?"Next push":i===lp?"Last push":""}</div><div class="box"><i style="height:${(a/mx*100).toFixed(1)}%"></i></div><div class="d">${i===t0?"Today":dnum(days[i])}</div></div>`).join("");
+  $("stTable").innerHTML = `<tr><th>Stop</th><th>Status</th><th>Severity</th><th>Next 3 days</th><th>Low</th><th>Snow</th><th>Birds left</th></tr>` +
+    m.sites.slice(1).map(s=>{const d=s.days[m.t0], f=s.days[Math.min(m.t0+3,m.n-1)], ch=f.wsi-d.wsi;
+      return `<tr><td>${esc(s.name)}</td><td><span class="pill" style="color:${d.left<.12?"var(--muted)":wsiCol(Math.max(d.wsi,4))}">${wsiWord(d.wsi,d.left)}</span></td><td>${d.wsi.toFixed(1)}</td><td>${ch>=0?"+":""}${ch.toFixed(1)}</td><td>${Math.round(d.lo)}°F</td><td>${d.snowIn.toFixed(0)} in</td><td><span class="bar"><i style="width:${(d.left*100).toFixed(0)}%"></i></span> ${(d.left*100).toFixed(0)}%</td></tr>`;}).join("");
+}
+
+function renderLocal(m,flows){
+  const d = m.home.days[m.t0], x = m.mornings[0];
+  const rows = [["Low / high today", Math.round(d.lo)+"° / "+Math.round(d.hi)+"°F",""],["Hard-freeze nights in a row", x.streak, "below 25°F"],
+    ["Still water", x.locked?"Likely locked up":x.streak>=2?"Skim ice, edges freezing":"Open",""],["Weather severity", d.wsi.toFixed(1), "7+ moves birds on"],
+    ["Moon tonight", Math.round(x.moon.f*100)+"% lit", x.moon.name]];
+  (flows||[]).forEach(f=>rows.push([f.name, f.cfs+" cfs", "river flow"]));
+  if (!(flows||[]).length) rows.push(["Carson River flow","Not available","use the gauge link"]);
+  $("local").innerHTML = rows.map(([k,v,h])=>`<div class="tile"><span>${esc(k)}</span><strong>${esc(v)}</strong>${h?`<small>${esc(h)}</small>`:""}</div>`).join("");
+  $("localNote").textContent = d.wsi>=WSI_GO ? "Minden itself is severe enough that birds may keep moving to the Central Valley. Hunt the first days of the cold, not the tail." :
+    x.locked ? "Ponds are probably frozen. Birds stack on the river, spring creeks and any warm or moving water." :
+    "When ponds skim over, birds concentrate on the Carson River forks and spring-fed water. River flow shows whether sloughs and side channels are holding water.";
+}
+
+async function loadFlows(){
+  try{
+    const j = await (await fetch(`https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${GAUGES}&parameterCd=00060`)).json();
+    return j.value.timeSeries.map(t=>({name:t.sourceInfo.siteName.replace(/, NV$/,"").toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase()).replace("E Fk","East Fork").replace(/Rv/g,"River").replace(/Nr/g,"near"), cfs:t.values[0].value[0].value}));
+  }catch(e){ return []; }
+}
+
+async function loadEbird(){
+  let key = ""; try{ key = localStorage.getItem("ebirdKey")||""; }catch(e){}
+  key = key || EBIRD_KEY;
+  if (!key){ $("ebOut").innerHTML = ""; return; }
+  $("ebSetup").style.display = "none"; $("ebOut").innerHTML = `<p class="sub">Loading reports…</p>`;
+  try{
+    let html = "";
+    for (const a of EBIRD_AREAS){
+      const r = await fetch(`https://api.ebird.org/v2/data/obs/geo/recent?lat=${a.lat}&lng=${a.lon}&dist=${a.km}&back=7`,{headers:{"X-eBirdApiToken":key}});
+      if (!r.ok) throw new Error(r.status===403?"eBird rejected the key":"eBird returned "+r.status);
+      const obs = (await r.json()).filter(o=>FOWL.includes(o.speciesCode)).sort((p,q)=>(q.howMany||0)-(p.howMany||0));
+      const total = obs.reduce((s,o)=>s+(o.howMany||0),0);
+      const sum = codes => obs.filter(o=>codes.includes(o.speciesCode)).reduce((t,o)=>t+(o.howMany||0),0);
+      const chip = o => `<span class="bchip" title="${esc(o.locName)}, ${esc(o.obsDt.slice(5,10))}"><b>${o.howMany??"✓"}</b>${esc(o.comName)}</span>`;
+      const rows = GROUPS.map(([g,codes])=>[g, codes.map(c=>obs.find(o=>o.speciesCode===c)).filter(Boolean)]).filter(r=>r[1].length);
+      const north = obs.some(o=>["buffle","comgol","canvas","tunswa"].includes(o.speciesCode));
+      html += `<div class="ebhead"><h3>${esc(a.name)}</h3><span class="pill" style="color:var(--accent)">${sum(GROUPS[0][1]).toLocaleString()} puddle ducks</span><span class="pill" style="color:var(--muted)">${total.toLocaleString()} waterfowl, ${obs.length} species</span>${north?`<span class="pill" style="color:var(--ice)">Northern birds in</span>`:""}</div>` +
+        (rows.length ? rows.slice(0,2).map(([g,list])=>`<div class="brow"><span class="blab">${g}</span>${list.map(chip).join("")}</div>`).join("") : `<p class="sub" style="margin:.4em 0 0">No waterfowl reported this week.</p>`) +
+        (rows.length ? `<details><summary>Divers, others, and where each was seen</summary>` + rows.slice(2).map(([g,list])=>`<div class="brow"><span class="blab">${g}</span>${list.map(chip).join("")}</div>`).join("") +
+          `<p class="sub" style="margin:.6em 0 0;font-size:.9rem">${obs.map(o=>`${esc(o.comName)}: ${esc(o.locName)}, ${esc(o.obsDt.slice(5,10))}`).join(" · ")}</p></details>` : "");
+    }
+    $("ebOut").innerHTML = html + `<p class="sub" style="margin:14px 0 0;font-size:.9rem">Counts are from the latest report of each species. "Northern birds in" means bufflehead, goldeneye, canvasback or tundra swan have shown up. <button id="ebForget" type="button" style="padding:2px 10px;font-size:.85rem">Change key</button></p>`;
+    $("ebForget").onclick = () => { try{localStorage.removeItem("ebirdKey");}catch(e){} $("ebSetup").style.display=""; $("ebOut").innerHTML=""; };
+  }catch(e){
+    $("ebSetup").style.display = ""; $("ebOut").innerHTML = `<p class="sub" style="color:var(--hot)">Could not load eBird reports: ${esc(e.message)}. Check the key and try again.</p>`;
+  }
+}
+
+let MODEL = null;
+async function load(){
+  $("err").style.display = "none";
+  const common = `&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=${encodeURIComponent(TZ)}`;
+  const u1 = `https://api.open-meteo.com/v1/forecast?latitude=${SITES.map(s=>s.lat)}&longitude=${SITES.map(s=>s.lon)}&daily=temperature_2m_max,temperature_2m_min,snowfall_sum,snow_depth_max,precipitation_sum,wind_speed_10m_max,wind_direction_10m_dominant,sunrise,sunset&past_days=${PAST}&forecast_days=${AHEAD}${common}`;
+  const u2 = `https://api.open-meteo.com/v1/forecast?latitude=${SITES[0].lat}&longitude=${SITES[0].lon}&hourly=temperature_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,pressure_msl,precipitation,visibility&past_days=2&forecast_days=${AHEAD}${common}`;
+  try{
+    const [daily,hourly,flows] = await Promise.all([fetch(u1).then(r=>{if(!r.ok)throw new Error("weather service returned "+r.status);return r.json();}), fetch(u2).then(r=>r.json()), loadFlows()]);
+    const m = MODEL = buildModel(daily,hourly);
+    if (m.t0<0) throw new Error("today is missing from the forecast");
+    const best = renderVerdict(m); renderDays(m,best); renderHeat(m); renderLocal(m,flows);
+    const sel = $("daySel"); sel.max = m.n-1; sel.value = m.t0; renderMap(m,m.t0);
+    $("updated").textContent = "updated " + time12(new Date()) + " Pacific";
+  }catch(e){
+    $("err").style.display = "block";
+    $("err").textContent = "Live weather did not load (" + e.message + "). This page needs to reach api.open-meteo.com, so open it in a normal browser tab or from your hosted site, then press Refresh now.";
+    $("updated").textContent = "no live data";
+  }
+  loadEbird();
+}
+$("daySel").addEventListener("input", e => MODEL && renderMap(MODEL, +e.target.value));
+let PLAY = null;
+const stopPlay = () => { clearInterval(PLAY); PLAY = null; $("dayPlay").textContent = "Play all days"; };
+const stepDay = n => { if (!MODEL) return; renderMap(MODEL, clamp(+$("daySel").value+n, 0, MODEL.n-1)); };
+$("dayPrev").addEventListener("click", () => { stopPlay(); stepDay(-1); });
+$("dayNext").addEventListener("click", () => { stopPlay(); stepDay(1); });
+$("dayNow").addEventListener("click", () => { stopPlay(); MODEL && renderMap(MODEL, MODEL.t0); });
+$("dayPlay").addEventListener("click", () => {
+  if (PLAY) return stopPlay(); if (!MODEL) return;
+  renderMap(MODEL, 0); $("dayPlay").textContent = "Stop";
+  PLAY = setInterval(() => { if (+$("daySel").value >= MODEL.n-1) return stopPlay(); stepDay(1); }, 700);
+});
+$("refresh").addEventListener("click", load);
+$("ebSave").addEventListener("click", () => { const v = $("ebKey").value.trim(); if (!v) return; try{localStorage.setItem("ebirdKey",v);}catch(e){} loadEbird(); });
+load(); setInterval(load, 30*60*1000);
+</script>
+</body>
+</html>
