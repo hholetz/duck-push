@@ -161,6 +161,7 @@ button:hover{border-color:var(--accent)}
 #map text{font:600 12px var(--body);fill:var(--ink)}
 #map .route{fill:none;stroke:var(--hot);stroke-width:1;stroke-dasharray:1 5;opacity:.45}
 #map .flock circle{fill:var(--hot)}
+#map .flow.tohome{stroke:var(--accent)}
 #map .flock use{color:var(--panel)}
 #map .flow{fill:none;stroke:var(--hot);stroke-linecap:round;stroke-dasharray:3 7;animation:fly 1.2s linear infinite}
 @keyframes fly{to{stroke-dashoffset:-10}}
@@ -231,7 +232,7 @@ th{color:var(--muted);font-weight:600;font-size:.88rem}
   <div class="two">
     <div class="panel" data-tab="map" id="mapPanel">
       <h3 style="font-size:1.3rem">Flyway map</h3>
-      <p class="sub mapnote" style="margin:.2em 0 .6em">Dot color is how severe the weather is. An orange duck marker is a flock on its way to Minden: it leaves a stop when the weather turns cold, moves down the dotted route day by day, and lands one to three days later. Step through the days to watch it travel. The small arrow is that day's wind. The box under the map sums up the day you pick.</p>
+      <p class="sub mapnote" style="margin:.2em 0 .6em">Dot color is how severe the weather is. Birds move south one stop at a time. An orange duck marker is a flock taking off from a cold stop; the next day an arrow shows where it landed. It waits there until that stop turns cold too. Green arrows are birds reaching Minden. The small black arrow is that day's wind. The box under the map sums up the day you pick.</p>
       <div class="mapwrap"><svg id="map" viewBox="0 0 420 500" role="img" aria-label="Map of staging areas north of Minden colored by weather severity"></svg><div id="pop" hidden></div><div class="taphint sub">Tap a dot for that stop's details</div></div>
       <div class="daybox">
         <div class="dayctrl">
@@ -253,7 +254,7 @@ th{color:var(--muted);font-weight:600;font-size:.88rem}
         <span><b style="background:var(--w3)"></b>Pushing birds out</span>
         <span><b style="background:var(--w4)"></b>Hard freeze-out</span>
         <span><b style="background:var(--panel);border:3px solid var(--w4)"></b>Ring: already emptied</span>
-        <span><b style="background:var(--hot);border-radius:50%"></b>Duck marker: flock in the air</span>
+        <span><b style="background:var(--hot);border-radius:50%"></b>Duck marker: flock taking off</span>
       </div>
     </div>
     <div class="panel flighty" style="min-width:0" data-tab="cold">
@@ -275,7 +276,7 @@ th{color:var(--muted);font-weight:600;font-size:.88rem}
   </div>
   <div class="panel" data-tab="cold">
     <h3 style="font-size:1.3rem">Each stop today</h3>
-    <p class="sub" style="margin:0 0 .4em;max-width:none">Severity under 4 is mild. Around 7 mallards start leaving. Past 14 the marsh is frozen out. Birds left is the model's guess at how many have not yet moved on.</p>
+    <p class="sub" style="margin:0 0 .4em;max-width:none">Severity under 4 is mild. Around 7 mallards start leaving. Past 14 the marsh is frozen out. Birds holding is the model's guess compared with what that stop usually holds. Over 100% means birds from further north have stacked up there.</p>
     <div class="scroll"><table id="stTable"></table></div>
   </div>
 </section>
@@ -377,7 +378,8 @@ ul.tight{margin:.6em 0 0;padding-left:1.1em} ul.tight li{margin:.5em 0}
       <ul>
         <li><b>Step 1:</b> each stop gets a daily coldness number. It goes up when it is below freezing, when snow is on the ground, and the longer both last.</li>
         <li><b>Step 2:</b> once that number passes about 7, the page assumes ducks start leaving that stop. The colder it gets, the faster they leave, until the stop is empty.</li>
-        <li><b>Step 3:</b> those birds show up at Minden 1 to 3 days later, depending on how far away the stop is. Closer stops like Klamath count for more than far ones like Alberta.</li>
+        <li><b>Step 3:</b> those birds fly one day to the next stops south and wait there. If that stop is mild they stay. If it is cold too they keep going the next day.</li>
+        <li><b>Step 4:</b> Minden only gets birds from its nearest neighbours: Stillwater, Honey Lake and a small share from Klamath. Birds from Alberta or Montana reach you only after the cold has pushed them through every stop in between.</li>
       </ul>
     </div>
     <div>
@@ -392,7 +394,7 @@ ul.tight{margin:.6em 0 0;padding-left:1.1em} ul.tight li{margin:.5em 0}
       </ul>
       <h3>What it cannot see</h3>
       <ul>
-        <li>How many ducks are really at each stop. It only knows the weather there.</li>
+        <li>How many ducks are really at each stop. It only knows the weather there, and the routes between stops are estimates.</li>
         <li>Food, flooded fields, and what other hunters are doing at your spots.</li>
         <li>Whether its point values fit your ponds. They are a starting guess, so compare the score with what you see and ask for changes.</li>
       </ul>
@@ -509,20 +511,22 @@ ul.tight{margin:.6em 0 0;padding-left:1.1em} ul.tight li{margin:.5em 0}
 <script>
 /* ---------- Settings you can edit ---------- */
 const TZ = "America/Los_Angeles";
-// Index 0 is home. lag = days for birds to reach Minden, w = share of Minden's birds that stage there (sums to 1).
+// Index 0 is home. Each stop: pop = how many birds it usually holds (relative), hops = fewest days to Minden,
+// to = where its birds go next when cold pushes them out, and what share goes there (the rest leave for other flyways).
 const SITES = [
   {name:"Minden",            lat:39.05,  lon:-119.75},   // north end of the Carson Valley, rounded on purpose
-  {name:"Brooks, Alberta",   lat:50.56,  lon:-111.90, lag:3, w:.05, lab:"e"},
-  {name:"Freezout Lake, MT", lat:47.67,  lon:-112.03, lag:3, w:.05, lab:"e"},
-  {name:"Columbia Basin, WA",lat:47.13,  lon:-119.28, lag:2, w:.10, lab:"e"},
-  {name:"Snake River, ID",   lat:43.56,  lon:-116.66, lag:2, w:.10, lab:"e"},
-  {name:"Malheur, OR",       lat:43.27,  lon:-118.84, lag:1, w:.15, lab:"n"},
-  {name:"Summer Lake, OR",   lat:42.97,  lon:-120.77, lag:1, w:.15, lab:"w"},
-  {name:"Klamath Basin",     lat:41.88,  lon:-121.50, lag:1, w:.20, lab:"w"},
-  {name:"Bear River, UT",    lat:41.45,  lon:-112.27, lag:2, w:.05, lab:"e"},
-  {name:"Honey Lake, CA",    lat:40.30,  lon:-120.38, lag:1, w:.05, lab:"w"},
-  {name:"Stillwater, NV",    lat:39.53,  lon:-118.50, lag:1, w:.10, lab:"e"}
+  {name:"Brooks, Alberta",   lat:50.56,  lon:-111.90, lab:"e", pop:1,   hops:4, to:[["Freezout Lake",.6],["Columbia Basin",.2]]},
+  {name:"Freezout Lake, MT", lat:47.67,  lon:-112.03, lab:"e", pop:1,   hops:3, to:[["Snake River",.5],["Bear River",.3]]},
+  {name:"Columbia Basin, WA",lat:47.13,  lon:-119.28, lab:"e", pop:2,   hops:2, to:[["Malheur",.3],["Summer Lake",.2],["Klamath Basin",.3]]},
+  {name:"Snake River, ID",   lat:43.56,  lon:-116.66, lab:"e", pop:1.5, hops:2, to:[["Malheur",.3],["Bear River",.2],["Stillwater",.3]]},
+  {name:"Malheur, OR",       lat:43.27,  lon:-118.84, lab:"n", pop:1,   hops:2, to:[["Summer Lake",.2],["Honey Lake",.2],["Stillwater",.4]]},
+  {name:"Summer Lake, OR",   lat:42.97,  lon:-120.77, lab:"w", pop:.7,  hops:2, to:[["Klamath Basin",.4],["Honey Lake",.4]]},
+  {name:"Klamath Basin",     lat:41.88,  lon:-121.50, lab:"w", pop:3,   hops:1, to:[["Honey Lake",.15],["Minden",.1]]},
+  {name:"Bear River, UT",    lat:41.45,  lon:-112.27, lab:"e", pop:3,   hops:2, to:[["Stillwater",.4]]},
+  {name:"Honey Lake, CA",    lat:40.30,  lon:-120.38, lab:"w", pop:.5,  hops:1, to:[["Minden",.4],["Stillwater",.2]]},
+  {name:"Stillwater, NV",    lat:39.53,  lon:-118.50, lab:"e", pop:1,   hops:1, to:[["Minden",.4]]}
 ];
+const SCALE = .25;   // turns birds reaching Minden into the arrival index used by the score
 // Nevada Northwest Zone duck season, 2026-27. Confirm with NDOW each year.
 const SEASON = [["2026-10-17","2027-01-03"],["2027-01-06","2027-01-31"]];
 // Days the club hunts: 0 = Sunday ... 6 = Saturday. "noon" ends the hunt at 12:00.
@@ -572,21 +576,42 @@ function analyseSite(d){
     out.push({date:d.time[i], hi, lo, meanF, snowIn, fz, sn, wsi: -meanC + fz + snowIn + sn,
       wind:d.wind_speed_10m_max[i], dir:d.wind_direction_10m_dominant[i], newSnow:d.snowfall_sum[i]||0});
   }
-  const leave = w => clamp((w-4)/16, 0, .5);
-  let r = 1;
-  for (let k=0;k<10;k++) r -= r*leave(out[0].wsi);   // pre-roll so places frozen long ago start empty
-  for (const o of out){ o.dep = r*leave(o.wsi); r -= o.dep; o.left = r; }
   return out;
+}
+
+/* Stepping stones: birds pushed out of a cold stop fly one day to the next stops south and wait there.
+   They only move again when that stop turns cold. Minden is fed by its nearest neighbours. */
+function routeBirds(sites, n){
+  const leave = w => clamp((w-4)/16, 0, .5), up = sites.slice(1);
+  const by = {}; sites.forEach(s => by[s.name.split(",")[0]] = s);
+  const arrive = Array(n).fill(0), from = Array.from({length:n},()=>({})), moves = Array.from({length:n},()=>[]);
+  up.forEach(s => s.r = s.pop);
+  let inc = new Map();
+  const step = (i, rec) => {
+    const next = new Map();
+    for (const s of up){
+      const got = inc.get(s)||0; s.r += got;
+      const d = s.days[i], out = s.r*leave(d.wsi); s.r -= out;
+      if (rec){ d.got = got/s.pop; d.dep = out/s.pop; d.left = s.r/s.pop; }
+      for (const [tn,share] of s.to){
+        const t = by[tn], v = out*share; if (!(v>0)) continue;
+        if (t===sites[0]){ if (rec && i+1<n){ arrive[i+1] += v*SCALE; from[i+1][s.name] = (from[i+1][s.name]||0) + v*SCALE; } }
+        else next.set(t, (next.get(t)||0) + v);
+        if (rec) moves[i].push({a:s, b:t, v: t===sites[0] ? v*SCALE : v, home: t===sites[0]});
+      }
+    }
+    inc = next;
+  };
+  for (let k=0;k<10;k++) step(0,false);   // settle in: places frozen long ago start empty, birds already stacked further south
+  for (let i=0;i<n;i++) step(i,true);
+  return {arrive, from, moves};
 }
 
 function buildModel(daily, hourly){
   const sites = daily.map((x,i) => ({...SITES[i], days:analyseSite(x.daily)}));
   const home = sites[0], n = home.days.length;
   const t0 = home.days.findIndex(d => d.date === todayISO());
-  const arrive = Array(n).fill(0), from = Array.from({length:n},()=>({}));
-  sites.slice(1).forEach(s => s.days.forEach((d,i) => {
-    const j = i + s.lag; if (j<n){ arrive[j] += s.w*d.dep; from[j][s.name] = s.w*d.dep; }
-  }));
+  const {arrive, from, moves} = routeBirds(sites, n);
   const H = hourly.hourly, hIdx = {}; H.time.forEach((t,i)=>hIdx[t]=i);
   const sun = daily[0].daily;
   const mornings = [];
@@ -603,7 +628,7 @@ function buildModel(daily, hourly){
     const srcs = []; { let h2 = 0;
       for (let k=0; k<=4 && i-k>=0; k++){ if (k>0 && isClub(i-k)) h2++;
         for (const [nm,v] of Object.entries(from[i-k]||{})){ const st = sites.find(z=>z.name===nm), val = v*Math.pow(KEEP,k)*Math.pow(HUNTED,h2);
-          if (val>.003) srcs.push({name:nm.split(",")[0], val, landed:i-k, left:i-k-st.lag, hunted:h2>0}); } }
+          if (val>.003) srcs.push({name:nm.split(",")[0], val, landed:i-k, left:i-k-1, hunted:h2>0}); } }
       srcs.sort((a,b)=>b.val-a.val); }
     const sr = sun.sunrise[i], srH = +sr.slice(11,13), srM = +sr.slice(14,16);
     const idx = []; for (let h=srH-1; h<=srH+3; h++){ const k = hIdx[d.date+"T"+String(h).padStart(2,"0")+":00"]; if (k!=null) idx.push(k); }
@@ -650,7 +675,7 @@ function buildModel(daily, hourly){
     mornings.push({i, date:d.date, total, s, chips, wind, gust, dir, cloud, temp, precip, moon, streak, locked, drop, dP,
       shoot: new Date(new Date(sr).getTime()-30*6e4), sunset:sun.sunset[i], open:inSeason(d.date), club, banked, restDays, srcs, fog, source: top&&top[1]>.004?top[0]:null, fresh});
   }
-  return {sites, home, n, t0, arrive, mornings};
+  return {sites, home, n, t0, arrive, from, moves, mornings};
 }
 
 const label = t => t>=70?"Prime" : t>=55?"Good" : t>=40?"Fair" : "Slow";
@@ -741,9 +766,13 @@ function showPop(m,i){
   const rows = [["Status",status],["Low / high",Math.round(d.lo)+"° / "+Math.round(d.hi)+"°F"],["Snow on ground",d.snowIn.toFixed(0)+" in"],["Wind",compass(d.dir)+" to "+Math.round(d.wind)+" mph"],["Severity (7+ moves birds)",d.wsi.toFixed(1)]];
   let note;
   if (home){ const a = m.arrive[i]; rows.push(["New birds landing", a>=.06?"Strong push":a>=.02?"Modest push":a>.005?"A trickle":"Almost none"]); note = "Your spot. This is where the birds from the other dots end up."; }
-  else { rows.push(["Birds left (model)",(d.left*100).toFixed(0)+"%"]);
-    const j = i+s.lag, send = s.w*d.dep;
-    note = send>.003 ? `Birds leaving this day should reach Minden ${j<m.n?"on "+fmtDay(m.home.days[j].date):"in "+s.lag+" day"+(s.lag===1?"":"s")}.` : d.left<.12 ? "The model has this stop already emptied, so it has few birds left to send." : `Not sending birds this day. It is ${s.lag} day${s.lag===1?"":"s"} from you when it does.`; }
+  else { rows.push(["Birds holding", Math.round(d.left*100)+"% of usual"]);
+    const next = s.to.map(t=>t[0]).join(" and ");
+    note = d.dep>.03 ? `Cold is pushing birds out. They head for ${next} and land there ${i+1<m.n?"on "+fmtDay(m.home.days[i+1].date):"the next day"}.`
+      : d.left<.12 ? "The model has this stop emptied out, so it has few birds left to send."
+      : d.got>.03 ? `Birds from further north landed here and are holding while it stays mild. When it turns cold they head for ${next}.`
+      : `Mild enough that birds are staying put. When it turns cold they head for ${next}.`;
+    note += ` At least ${s.hops} day${s.hops===1?"":"s"} from you.`; }
   pop.innerHTML = `<button class="x" type="button" aria-label="Close">×</button><h4>${esc(s.name)}</h4><div class="sub" style="font-size:.82rem">${fmtDay(d.date)}</div><dl>${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl><p>${note}</p>`;
   pop.hidden = false;
   const dot = $("map").querySelector(`.hit[data-s="${SEL}"]`), wrap = pop.parentElement.getBoundingClientRect(), r = dot.getBoundingClientRect();
@@ -757,18 +786,16 @@ function renderMap(m,i){
   let g = LINES.map(l=>`<path class="st" d="${path(l)}"/>`).join("") + `<path class="coast" d="${path(COAST)}"/>`;
   g += STATES.map(([n,la,lo])=>{const [x,y]=PX(lo,la);return `<text class="stl" x="${x}" y="${y}" text-anchor="middle">${n}</text>`;}).join("");
   g += `<path d="M396,40 v-26 m-6,8 l6,-8 6,8" fill="none" stroke="var(--muted)" stroke-width="1.5"/><text x="396" y="54" text-anchor="middle" class="stl">N</text>`;
-  for (const s of m.sites.slice(1)){
-    const [x,y] = PX(s.lon,s.lat).map(Number), X = +hx, Y = +hy, cx = (x+X)/2-18, cy = (y+Y)/2;
-    for (let k=0; k<=s.lag; k++){               // every flock in the air: left k days ago, lands in lag-k days
-      const j = i-k; if (j<0) continue;
-      const flow = s.w*s.days[j].dep; if (flow<=.003) continue;
-      const t = Math.max(k/s.lag, .16), w = clamp(flow*90,1.2,7).toFixed(1);   // nudge a just-departed flock off its dot so it shows
-      const ax = x+(cx-x)*t, ay = y+(cy-y)*t;   // control point of the part already flown
-      const bx = (1-t)*(1-t)*x+2*(1-t)*t*cx+t*t*X, by = (1-t)*(1-t)*y+2*(1-t)*t*cy+t*t*Y;
-      g += `<path class="route" d="M${x},${y}Q${cx},${cy} ${X},${Y}"/>`;
-      if (t>0) g += `<path class="flow" stroke-width="${w}" d="M${x},${y}Q${ax.toFixed(1)},${ay.toFixed(1)} ${bx.toFixed(1)},${by.toFixed(1)}"/>`;
-      if (t<1) g += `<g class="flock" transform="translate(${bx.toFixed(1)},${by.toFixed(1)})"><circle r="9"/><use href="#fly" x="-8" y="-4.500" width="16" height="8"/><title>${esc(s.name)}: left ${fmtDay(s.days[j].date)}, lands ${j+s.lag<m.n?fmtDay(m.home.days[j+s.lag].date):"later"}</title></g>`;
-    }
+  const big = mv => mv.v > (mv.home ? .003 : .03), wide = mv => clamp(mv.home ? mv.v*90 : mv.v*9, 1.2, 6).toFixed(1);
+  const curve = (mv, t) => { const [x,y] = PX(mv.a.lon,mv.a.lat).map(Number), [X,Y] = PX(mv.b.lon,mv.b.lat).map(Number), cx = (x+X)/2-10, cy = (y+Y)/2;
+    const ax = x+(cx-x)*t, ay = y+(cy-y)*t, bx = (1-t)*(1-t)*x+2*(1-t)*t*cx+t*t*X, by = (1-t)*(1-t)*y+2*(1-t)*t*cy+t*t*Y;
+    return {full:`M${x},${y}Q${cx},${cy} ${X},${Y}`, part:`M${x},${y}Q${ax.toFixed(1)},${ay.toFixed(1)} ${bx.toFixed(1)},${by.toFixed(1)}`, bx, by}; };
+  for (const mv of (m.moves[i-1]||[]).filter(big)){            // flew yesterday, landed at the next stop today
+    g += `<path class="flow${mv.home?" tohome":""}" stroke-width="${wide(mv)}" marker-end="url(#fh)" d="${curve(mv,.93).part}"><title>${esc(mv.a.name)} to ${esc(mv.b.name)}: left ${fmtDay(m.home.days[i-1].date)}, landed ${fmtDay(m.home.days[i].date)}</title></path>`;
+  }
+  for (const mv of (m.moves[i]||[]).filter(big)){              // taking off today, lands tomorrow
+    const c = curve(mv,.22);
+    g += `<path class="route" d="${c.full}"/><g class="flock" transform="translate(${c.bx.toFixed(1)},${c.by.toFixed(1)})"><circle r="8"/><use href="#fly" x="-7" y="-4" width="14" height="7"/><title>${esc(mv.a.name)} to ${esc(mv.b.name)}: leaving ${fmtDay(m.home.days[i].date)}, lands the next day</title></g>`;
   }
   for (const s of m.sites.slice(1)){
     const d = s.days[i], [x,y] = PX(s.lon,s.lat), a = (d.dir+180)*Math.PI/180, L = clamp(d.wind,4,30)*.75;
@@ -781,7 +808,7 @@ function renderMap(m,i){
     g += `<circle class="hit" data-s="${m.sites.indexOf(s)}" cx="${x}" cy="${y}" r="19" tabindex="0" role="button" aria-label="${esc(s.name)} details"/>`;
   }
   g += `<path d="M${hx},${hy-9}l2.6,6 6.4,.6-4.8,4.3 1.5,6.3-5.7-3.4-5.7,3.4 1.5-6.3-4.8-4.3 6.4-.6z" fill="var(--accent)" stroke="var(--ink)" stroke-width=".8"/><text x="${+hx+12}" y="${+hy+14}" style="font-weight:600">Minden</text>${SEL===0?`<circle class="sel" cx="${hx}" cy="${hy}" r="15"/>`:""}<circle class="hit" data-s="0" cx="${hx}" cy="${hy}" r="19" tabindex="0" role="button" aria-label="Minden details"/>`;
-  $("map").innerHTML = `<defs><marker id="ah" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L6,3L0,6z" fill="var(--ink)"/></marker></defs>` + g;
+  $("map").innerHTML = `<defs><marker id="ah" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L6,3L0,6z" fill="var(--ink)"/></marker><marker id="fh" viewBox="0 0 6 6" refX="4" refY="3" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0L6,3L0,6z" fill="var(--hot)"/></marker></defs>` + g;
   const off = i-m.t0;
   $("dayLab").textContent = fmtDay(m.home.days[i].date,true);
   $("dayRel").textContent = off===0?"Today" : off<0? -off+(off===-1?" day ago":" days ago") : "Forecast, "+off+(off===1?" day ahead":" days ahead");
@@ -790,16 +817,15 @@ function renderMap(m,i){
   const chips = (list,c) => list.map(n=>`<span class="sc" style="--c:${c}">${esc(n)}</span>`).join("");
   const push = (grp["Pushing"]||[]).concat(grp["Freeze-out"]||[]);
   const hold = (grp["Holding"]||[]).concat(grp["Cooling"]||[]);
-  const land = m.sites.slice(1).filter(s=>i-s.lag>=0 && s.w*s.days[i-s.lag].dep>.003).sort((p,q)=>q.w*q.days[i-q.lag].dep-p.w*p.days[i-p.lag].dep)
-    .map(s=>`${s.name.split(",")[0]} on ${fmtDay(s.days[i-s.lag].date).split(",")[0]}`);
-  const dayName = k => k<m.n ? fmtDay(m.home.days[k].date).split(",")[0] : "after this forecast";
-  const going = m.sites.slice(1).filter(s=>{const d=s.days[i]; return d.wsi>=WSI_GO && d.left>=.12;}).map(s=>`${s.name.split(",")[0]}, lands ${dayName(i+s.lag)}`);
+  const short = z => z.name.split(",")[0], dayName = k => k<m.n ? fmtDay(m.home.days[k].date).split(",")[0] : "after this forecast";
+  const land = Object.entries(m.from[i]||{}).filter(([,v])=>v>.003).sort((p,q)=>q[1]-p[1]).map(([nm])=>`${nm.split(",")[0]} on ${i>0?dayName(i-1):"the day before"}`);
+  const going = m.sites.slice(1).filter(s=>s.days[i].dep>.03).map(s=>`${short(s)} → ${s.to.map(t=>t[0]).join(", ")}`);
+  const stacked = m.sites.slice(1).filter(s=>s.days[i].left>=1.15 && s.days[i].dep<=.03).map(s=>`${short(s)} ${Math.round(s.days[i].left*100)}%`);
   const lv = a>=.06?["Strong push","var(--accent)"] : a>=.02?["Modest push","var(--amber)"] : a>.005?["A trickle","var(--muted)"] : ["Almost none","var(--muted)"];
   const rows = [];
   rows.push([lv[1], off===0?"Landing at Minden now":off<0?"Landed at Minden this day":"Landing at Minden this day", `<b class="hl" style="--c:${lv[1]}">${lv[0]}</b>`, land.length ? "These birds left " + chips(land,"var(--accent)") : "No new birds arriving"]);
-  const air = []; m.sites.slice(1).forEach(s=>{ for (let k=1;k<s.lag;k++){ const j=i-k; if (j>=0 && s.w*s.days[j].dep>.003) air.push(`${s.name.split(",")[0]}: left ${fmtDay(s.days[j].date).split(",")[0]}, lands ${dayName(j+s.lag)}`); } });
-  if (air.length) rows.push(["var(--hot)", "In the air, on the way", `<b class="hl" style="--c:var(--hot)">${air.length} flock${air.length===1?"":"s"}</b>`, chips(air,"var(--hot)")]);
-  rows.push([going.length?"var(--hot)":"var(--muted)", off===0?"Coming next: leaving the cold now":"Coming next: leaving the cold this day", going.length ? `<b class="hl" style="--c:var(--hot)">${going.length} stop${going.length===1?"":"s"}</b>` : `<b class="hl" style="--c:var(--muted)">None</b>`, going.length ? "Cold enough to move birds at " + chips(going,"var(--hot)") : "No stop is cold enough to send new birds your way"]);
+  rows.push([going.length?"var(--hot)":"var(--muted)", off===0?"On the move: leaving the cold now":"On the move: leaving the cold this day", going.length ? `<b class="hl" style="--c:var(--hot)">${going.length} stop${going.length===1?"":"s"}</b>` : `<b class="hl" style="--c:var(--muted)">None</b>`, going.length ? chips(going,"var(--hot)") + " They land at the next stop tomorrow and wait there unless it is cold too" : "No stop is cold enough to push birds south"]);
+  if (stacked.length) rows.push(["var(--amber)", "Stacked up, waiting for cold", `<b class="hl" style="--c:var(--amber)">${stacked.length}</b>`, chips(stacked,"var(--amber)") + " of their usual birds. These move when that stop freezes"]);
   if (grp["Building"]) rows.push(["var(--amber)", "Getting cold", `<b class="hl" style="--c:var(--amber)">${grp["Building"].length}</b>`, chips(grp["Building"],"var(--amber)")]);
   if (hold.length) rows.push(["var(--muted)", "Mild, birds staying put", `<b class="hl" style="--c:var(--muted)">${hold.length}</b>`, chips(hold,"var(--muted)")]);
   if (grp["Emptied out"]) rows.push(["var(--line)", "Already emptied", `<b class="hl" style="--c:var(--muted)">${grp["Emptied out"].length}</b>`, chips(grp["Emptied out"],"var(--muted)")]);
@@ -818,7 +844,7 @@ function renderHeat(m){
   for (const s of rows){
     const d0 = s.days[t0], home = s===m.sites[0];
     const word = home ? (d0.wsi<4?"Mild":d0.wsi<WSI_GO?"Getting cold":"Cold") : (d0.left<.12?"Emptied":d0.wsi<4?"Mild":d0.wsi<WSI_GO?"Getting cold":"Birds leaving");
-    h += `<div class="rl">${esc(s.name)}<small>${home?"your spot":s.lag+(s.lag===1?" day":" days")+" from you"}</small></div>` +
+    h += `<div class="rl">${esc(s.name)}<small>${home?"your spot":"at least "+s.hops+(s.hops===1?" day":" days")+" away"}</small></div>` +
       s.days.map((d,i)=>`<div class="c${d.wsi>=4?" on":""}${i===t0?" today":""}" style="background:${col(d.wsi)}" title="${esc(s.name)}, ${fmtDay(d.date)}: ${d.wsi<4?"mild":d.wsi<WSI_GO?"getting cold":"cold enough to move birds"} (severity ${d.wsi.toFixed(1)}), low ${Math.round(d.lo)}°F, snow ${d.snowIn.toFixed(0)} in"></div>`).join("") +
       `<div class="stt" style="color:${word==="Emptied"||word==="Mild"?"var(--muted)":d0.wsi>=WSI_GO?"var(--hot)":"var(--amber)"}">${word}</div>`;
   }
@@ -841,9 +867,9 @@ function renderHeat(m){
 
   const mx = Math.max(.05,...m.arrive);
   $("arr").innerHTML = m.arrive.map((a,i)=>`<div class="col${i>t0?" fut":""}${i===t0?" now":""}" title="${fmtDay(days[i].date)}: ${a>=.06?"strong push":a>=.02?"modest push":a>.005?"a trickle":"almost none"}"><div class="tag">${i===pk&&a>=.02?"Most birds":i===lp?"Last peak":""}</div><div class="box"><i style="height:${(a/mx*100).toFixed(1)}%"></i></div><div class="d">${i===t0?"Today":dnum(days[i])}</div></div>`).join("");
-  $("stTable").innerHTML = `<tr><th>Stop</th><th>Status</th><th>Severity</th><th>Next 3 days</th><th>Low</th><th>Snow</th><th>Birds left</th></tr>` +
+  $("stTable").innerHTML = `<tr><th>Stop</th><th>Status</th><th>Severity</th><th>Next 3 days</th><th>Low</th><th>Snow</th><th>Birds holding</th></tr>` +
     m.sites.slice(1).map(s=>{const d=s.days[m.t0], f=s.days[Math.min(m.t0+3,m.n-1)], ch=f.wsi-d.wsi;
-      return `<tr><td>${esc(s.name)}</td><td><span class="pill" style="color:${d.left<.12?"var(--muted)":wsiCol(Math.max(d.wsi,4))}">${wsiWord(d.wsi,d.left)}</span></td><td data-l="Severity">${d.wsi.toFixed(1)}</td><td data-l="3-day">${ch>=0?"+":""}${ch.toFixed(1)}</td><td data-l="Low">${Math.round(d.lo)}°F</td><td data-l="Snow">${d.snowIn.toFixed(0)} in</td><td data-l="Birds left"><span class="bar"><i style="width:${(d.left*100).toFixed(0)}%"></i></span> ${(d.left*100).toFixed(0)}%</td></tr>`;}).join("");
+      return `<tr><td>${esc(s.name)}</td><td><span class="pill" style="color:${d.left<.12?"var(--muted)":wsiCol(Math.max(d.wsi,4))}">${wsiWord(d.wsi,d.left)}</span></td><td data-l="Severity">${d.wsi.toFixed(1)}</td><td data-l="3-day">${ch>=0?"+":""}${ch.toFixed(1)}</td><td data-l="Low">${Math.round(d.lo)}°F</td><td data-l="Snow">${d.snowIn.toFixed(0)} in</td><td data-l="Birds holding"><span class="bar"><i style="width:${Math.min(100,d.left*50).toFixed(0)}%${d.left>1.15?";background:var(--amber)":""}"></i></span> ${(d.left*100).toFixed(0)}%</td></tr>`;}).join("");
 }
 
 function renderLocal(m,flows){
