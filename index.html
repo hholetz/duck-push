@@ -804,7 +804,9 @@ function renderDays(m,best){
   if (best){ const k = m.mornings.indexOf(best), box = $("days"), c = box.children[k]; if (c && box.scrollWidth>box.clientWidth) box.scrollLeft = c.offsetLeft-(box.clientWidth-c.clientWidth)/2;
     $("mbest").textContent = $("dbest").textContent = "Best: "+fmtDay(best.date).split(",")[0]+" "+best.total+" ›"; } else $("mbest").textContent = $("dbest").textContent = "No open mornings ›";
   mark();
-  $("splitLegend").innerHTML = SPLIT.map(([k,t,c])=>`<span><b style="background:${c}"></b>${t} (${k==="push"?Math.round(m.mornings[0].pushMax):k==="base"?Math.round(m.mornings[0].baseMax):PTS[k]})</span>`).join("");
+  $("splitLegend").innerHTML = (() => { const rng = key => { const v = m.mornings.map(x=>Math.round(x[key])), lo = Math.min(...v), hi = Math.max(...v); return lo===hi ? "up to "+hi : "up to "+v[0]+" today, "+v[v.length-1]+" by "+fmtDay(m.mornings[m.mornings.length-1].date).split(",")[0]; };
+    return SPLIT.map(([k,t,c])=>`<span><b style="background:${c}"></b>${t} (${k==="push"?rng("pushMax"):k==="base"?rng("baseMax"):"up to "+PTS[k]})</span>`).join("") +
+      `<span style="flex-basis:100%">The numbers are the most points each part can add. Fresh birds count a little more each day through the season as local birds count a little less; the two always add up to ${PTS.push+PTS.base}.</span>`; })();
 }
 
 /* Map: plain lat/lon projection of the interior Pacific Flyway. */
