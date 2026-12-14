@@ -758,11 +758,13 @@ function renderMap(m,i){
   const push = (grp["Pushing"]||[]).concat(grp["Freeze-out"]||[]);
   const hold = (grp["Holding"]||[]).concat(grp["Cooling"]||[]);
   const land = m.sites.slice(1).filter(s=>i-s.lag>=0 && s.w*s.days[i-s.lag].dep>.003).sort((p,q)=>q.w*q.days[i-q.lag].dep-p.w*p.days[i-p.lag].dep)
-    .map(s=>`${s.name.split(",")[0]}, left ${fmtDay(s.days[i-s.lag].date).split(",")[0]}`);
+    .map(s=>`${s.name.split(",")[0]} on ${fmtDay(s.days[i-s.lag].date).split(",")[0]}`);
+  const dayName = k => k<m.n ? fmtDay(m.home.days[k].date).split(",")[0] : "after this forecast";
+  const going = m.sites.slice(1).filter(s=>{const d=s.days[i]; return d.wsi>=WSI_GO && d.left>=.12;}).map(s=>`${s.name.split(",")[0]}, lands ${dayName(i+s.lag)}`);
   const lv = a>=.06?["Strong push","var(--accent)"] : a>=.02?["Modest push","var(--amber)"] : a>.005?["A trickle","var(--muted)"] : ["Almost none","var(--muted)"];
   const rows = [];
-  rows.push([lv[1], "Landing at Minden", `<b class="hl" style="--c:${lv[1]}">${lv[0]}</b>`, land.length ? "From " + chips(land,"var(--hot)") : "No new birds on the way in"]);
-  rows.push([push.length?"var(--hot)":"var(--muted)", "Cold enough to move birds", push.length ? `<b class="hl" style="--c:var(--hot)">${push.length} stop${push.length===1?"":"s"}</b>` : `<b class="hl" style="--c:var(--muted)">None</b>`, push.length ? chips(push,"var(--hot)") + " They reach you 1 to 3 days later" : "No stop is cold enough to start new birds moving"]);
+  rows.push([lv[1], off===0?"Landing at Minden now":off<0?"Landed at Minden this day":"Landing at Minden this day", `<b class="hl" style="--c:${lv[1]}">${lv[0]}</b>`, land.length ? "These birds left " + chips(land,"var(--accent)") : "No new birds arriving"]);
+  rows.push([going.length?"var(--hot)":"var(--muted)", off===0?"Coming next: leaving the cold now":"Coming next: leaving the cold this day", going.length ? `<b class="hl" style="--c:var(--hot)">${going.length} stop${going.length===1?"":"s"}</b>` : `<b class="hl" style="--c:var(--muted)">None</b>`, going.length ? "Cold enough to move birds at " + chips(going,"var(--hot)") : "No stop is cold enough to send new birds your way"]);
   if (grp["Building"]) rows.push(["var(--amber)", "Getting cold", `<b class="hl" style="--c:var(--amber)">${grp["Building"].length}</b>`, chips(grp["Building"],"var(--amber)")]);
   if (hold.length) rows.push(["var(--muted)", "Mild, birds staying put", `<b class="hl" style="--c:var(--muted)">${hold.length}</b>`, chips(hold,"var(--muted)")]);
   if (grp["Emptied out"]) rows.push(["var(--line)", "Already emptied", `<b class="hl" style="--c:var(--muted)">${grp["Emptied out"].length}</b>`, chips(grp["Emptied out"],"var(--muted)")]);
