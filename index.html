@@ -273,7 +273,7 @@ th{color:var(--muted);font-weight:600;font-size:.88rem}
       <h3 style="font-size:1.3rem">What the cold is doing, in plain words</h3>
       <ul id="heatSay" class="say"></ul>
       <h3 class="mini">When new birds should reach Minden</h3>
-      <p class="sub" style="margin:0">One bar per day. Taller bar, more new birds. Solid bars already happened; striped bars are the forecast.</p>
+      <p class="sub" style="margin:0">One bar per day. Taller bar, more new birds. Solid bars already happened; striped bars are the forecast. "Most birds" marks the biggest day from today on, and "Last peak" the biggest day before it.</p>
       <div class="scroll"><div id="arr"></div></div>
       <h3 class="mini">Where it is cold enough to move birds</h3>
       <p class="sub" style="margin:0 0 .5em">Each row is a stop north of you, farthest at the top. Each box is one day. An empty box means mild weather and birds sitting tight. A filled box means cold is moving birds. Read across a row to see when that stop turns cold.</p>
@@ -795,12 +795,12 @@ function renderHeat(m){
   const say = [];
   say.push([now.length, now.length ? `<strong>Cold enough to move birds today:</strong> ${esc(now.join(", "))}.` : `<strong>No stop is cold enough to move birds today.</strong> Ducks up north have no reason to leave yet.`]);
   say.push([0, soon.length ? `<strong>Turning cold in the forecast:</strong> ${esc(soon.join(", "))}.` : `<strong>No new cold snaps</strong> show in the 7-day forecast for the other stops.`]);
-  say.push([m.arrive[pk]>=.02, m.arrive[pk]>=.02 ? `<strong>Next push of new birds at Minden:</strong> ${pk===t0?"today":fmtDay(days[pk].date,true)}${m.arrive[pk]>=.06?", and it looks strong":", a modest one"}.` : `<strong>No real push of new birds</strong> is expected at Minden this week.`]);
-  if (lp>=0) say.push([0, `<strong>Last push:</strong> ${fmtDay(days[lp].date)}, ${t0-lp} day${t0-lp===1?"":"s"} ago. Those birds have had time to get wary.`]);
+  say.push([m.arrive[pk]>=.02, m.arrive[pk]>=.02 ? (pk===t0 ? `<strong>New birds are landing at Minden today,</strong> and today is the biggest day of this push${m.arrive[pk]>=.06?". It looks strong":". It is a modest one"}.` : m.arrive[t0]>=.02 ? `<strong>A push is already under way.</strong> New birds are landing today, and the most land on ${fmtDay(days[pk].date,true)}${m.arrive[pk]>=.06?", when it looks strong":", a modest peak"}.` : `<strong>Next push of new birds at Minden:</strong> the most land on ${fmtDay(days[pk].date,true)}${m.arrive[pk]>=.06?", and it looks strong":", a modest one"}.`) : `<strong>No real push of new birds</strong> is expected at Minden this week.`]);
+  if (lp>=0) say.push([0, `<strong>Last peak:</strong> ${fmtDay(days[lp].date)}, ${t0-lp} day${t0-lp===1?"":"s"} ago. Those birds have had time to get wary.`]);
   $("heatSay").innerHTML = say.map(([hot,t])=>`<li${hot?' class="hotline"':""}>${t}</li>`).join("");
 
   const mx = Math.max(.05,...m.arrive);
-  $("arr").innerHTML = m.arrive.map((a,i)=>`<div class="col${i>t0?" fut":""}${i===t0?" now":""}" title="${fmtDay(days[i].date)}: ${a>=.06?"strong push":a>=.02?"modest push":a>.005?"a trickle":"almost none"}"><div class="tag">${i===pk&&a>=.02?"Next push":i===lp?"Last push":""}</div><div class="box"><i style="height:${(a/mx*100).toFixed(1)}%"></i></div><div class="d">${i===t0?"Today":dnum(days[i])}</div></div>`).join("");
+  $("arr").innerHTML = m.arrive.map((a,i)=>`<div class="col${i>t0?" fut":""}${i===t0?" now":""}" title="${fmtDay(days[i].date)}: ${a>=.06?"strong push":a>=.02?"modest push":a>.005?"a trickle":"almost none"}"><div class="tag">${i===pk&&a>=.02?"Most birds":i===lp?"Last peak":""}</div><div class="box"><i style="height:${(a/mx*100).toFixed(1)}%"></i></div><div class="d">${i===t0?"Today":dnum(days[i])}</div></div>`).join("");
   $("stTable").innerHTML = `<tr><th>Stop</th><th>Status</th><th>Severity</th><th>Next 3 days</th><th>Low</th><th>Snow</th><th>Birds left</th></tr>` +
     m.sites.slice(1).map(s=>{const d=s.days[m.t0], f=s.days[Math.min(m.t0+3,m.n-1)], ch=f.wsi-d.wsi;
       return `<tr><td>${esc(s.name)}</td><td><span class="pill" style="color:${d.left<.12?"var(--muted)":wsiCol(Math.max(d.wsi,4))}">${wsiWord(d.wsi,d.left)}</span></td><td data-l="Severity">${d.wsi.toFixed(1)}</td><td data-l="3-day">${ch>=0?"+":""}${ch.toFixed(1)}</td><td data-l="Low">${Math.round(d.lo)}°F</td><td data-l="Snow">${d.snowIn.toFixed(0)} in</td><td data-l="Birds left"><span class="bar"><i style="width:${(d.left*100).toFixed(0)}%"></i></span> ${(d.left*100).toFixed(0)}%</td></tr>`;}).join("");
