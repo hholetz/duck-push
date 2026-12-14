@@ -498,7 +498,7 @@ ul.tight{margin:.6em 0 0;padding-left:1.1em} ul.tight li{margin:.5em 0}
 const TZ = "America/Los_Angeles";
 // Index 0 is home. lag = days for birds to reach Minden, w = share of Minden's birds that stage there (sums to 1).
 const SITES = [
-  {name:"Minden",            lat:38.954, lon:-119.766},
+  {name:"Minden",            lat:39.05,  lon:-119.75},   // north end of the Carson Valley, rounded on purpose
   {name:"Brooks, Alberta",   lat:50.56,  lon:-111.90, lag:3, w:.05, lab:"e"},
   {name:"Freezout Lake, MT", lat:47.67,  lon:-112.03, lag:3, w:.05, lab:"e"},
   {name:"Columbia Basin, WA",lat:47.13,  lon:-119.28, lag:2, w:.10, lab:"e"},
@@ -520,7 +520,7 @@ const KEEP = .85;    // share of landed birds still around each day later, if no
 const HUNTED = .5;   // extra cut each time the club has hunted since those birds landed
 const WSI_GO = 7.2;             // severity where mallards start leaving
 const GAUGES = "10309000,10311000"; // USGS: East Fork Carson nr Gardnerville, Carson nr Carson City
-const EBIRD_AREAS = [{name:"Carson Valley", lat:38.954, lon:-119.766, km:16},{name:"Stillwater / Lahontan Valley", lat:39.53, lon:-118.50, km:40}];
+const EBIRD_AREAS = [{name:"Carson Valley", lat:39.05, lon:-119.75, km:16},{name:"Stillwater / Lahontan Valley", lat:39.53, lon:-118.50, km:40}];
 // Listed in the order shown: the ducks you most want first.
 const GROUPS = [["Puddle ducks",["mallar3","norpin","gnwtea","amewig","gadwal","norsho","cintea","wooduc"]],
   ["Geese and swans",["cangoo","cackgo","snogoo","rosgoo","gwfgoo","tunswa","truswa"]],
