@@ -390,10 +390,10 @@ ul.tight{margin:.6em 0 0;padding-left:1.1em} ul.tight li{margin:.5em 0}
       <ul>
         <li><b>Fresh birds, 33 to 45:</b> the biggest part, and worth more as the season goes on. Birds landing that day count in full. Birds from earlier days still count while nobody has hunted them, losing about 15% a day as some drift on. Each club hunt since they landed cuts what is left in half, so the first club day after a push scores highest.</li>
         <li><b>Birds already in the valley, 20 down to 8:</b> local ducks give you a hunt even with no push. They count most on opening day and fade through the season as they are shot or move on. This also drops if the valley freezes up or the weather gets severe.</li>
-        <li><b>Front just passed, up to 14:</b> a sharp temperature drop, rising pressure and a north wind at dawn.</li>
-        <li><b>Dawn wind and sky, up to 20:</b> a 6 to 18 mph wind is best, cloud beats clear sky, a little rain or snow helps, cold helps. Fog takes points away.</li>
+        <li><b>Front just passed, up to 11:</b> a sharp temperature drop, rising pressure and a north wind at dawn.</li>
+        <li><b>Dawn wind and sky, up to 18:</b> a 6 to 18 mph wind is best, cloud beats clear sky, a little rain or snow helps, cold helps. Fog takes points away.</li>
         <li><b>Moon, up to 3:</b> a small part. Ducks move about twice as much on bright nights, so they may feed in the dark and sit tight at dawn. It only counts against a morning when the moon is bright and the night sky is clear.</li>
-        <li><b>Local ice, up to 5:</b> a couple of hard-freeze nights bunch birds on open water. A full freeze-up scores lower.</li>
+        <li><b>Local ice, up to 10:</b> freezing nights shut the valley's still water and bunch birds onto warm and open water, which is where you hunt. More freeze scores higher. With no ice, birds can sit anywhere.</li>
         <li><b>Rested ground, up to 5:</b> your club hunts Wednesday, Saturday until noon, and Sunday. A day scores higher when the ground has sat unhunted for two days first, and lower the day after a hunt.</li>
       </ul>
       <h3>What it cannot see</h3>
@@ -562,7 +562,7 @@ const SEASON = [["2026-10-17","2027-01-03"],["2027-01-06","2027-01-31"]];
 const HUNT_DAYS = {3:"full", 6:"noon", 0:"full"};
 const PAST = 14, AHEAD = 8;
 const HIST = 45;     // days of weather history the bird model runs over, so a stop emptied by an earlier cold snap stays emptied
-const PTS = {push:38, base:15, front:14, dawn:20, moon:3, ice:5, crowd:5};
+const PTS = {push:38, base:15, front:11, dawn:18, moon:3, ice:10, crowd:5};
 // Local birds matter most at the opener and fade as they are shot or move on: 20 points on opening day down to 8 by late December.
 // Whatever they give up goes to fresh birds, so the two always add up to 53.
 const BASE_OPEN = 20, BASE_LATE = 8, FADE_DAYS = 70;
@@ -697,11 +697,11 @@ function buildModel(daily, hourly){
     const baseMax = basePts(d.date), pushMax = PTS.push+PTS.base-baseMax;
     const s = {
       push: pushMax*clamp(fresh/.12,0,1),
-      base: baseMax*(locked?.4 : d.wsi>=WSI_GO?.5 : 1),   // birds that live in the valley; fewer if it freezes up or gets severe
+      base: baseMax*(d.wsi>=WSI_GO?.6 : 1),              // the club keeps open water, so only truly severe weather moves local birds on   // birds that live in the valley; fewer if it freezes up or gets severe
       front: PTS.front*(.5*clamp(drop/15,0,1) + .25*clamp(dP/8,0,1) + .25*(northerly&&wind>=5?1:0)),
       dawn: Math.max(0, PTS.dawn*(.48*windPts + .24*cloudPts + .16*wetPts + .12*(temp!=null&&temp<28?1:0)) - (fog?5:0)),
       moon: PTS.moon*(1-moonLight),
-      ice: PTS.ice*(locked?.45 : streak>=2?1 : .4),
+      ice: PTS.ice*(streak>=2?1 : streak===1?.6 : d.lo<30?.35 : .15),   // a freeze shuts the valley's still water and sends birds to the club's warm, open water
       crowd: PTS.crowd*(rest>=3?1:rest===2?.7:.3)
     };
     const total = Math.round(Object.values(s).reduce((a,b)=>a+b,0));
@@ -711,7 +711,7 @@ function buildModel(daily, hourly){
     if (windPts===1) chips.push(["Good wind","up"]); else if (windPts<=.15) chips.push(["Dead calm","dn"]); else if (windPts===.25) chips.push(["Gale","dn"]);
     if (fog) chips.push(["Fog","dn"]);
     if (moon.f<.25) chips.push(["Dark moon","up"]); else if (moonLight>.6) chips.push(["Bright, clear night","dn"]); else if (moon.f>.6 && nightCloud>=70) chips.push(["Moon hidden by cloud","up"]);
-    if (locked) chips.push(["Ponds locked, hunt moving water","dn"]); else if (streak>=2) chips.push(["Skim ice","up"]);
+    if (locked) chips.push(["Valley iced up, warm water pulls birds in","up"]); else if (streak>=2) chips.push(["Ice pushing birds to open water","up"]); else if (d.lo>=32) chips.push(["No ice, birds spread out","dn"]);
     if (banked>=.02) chips.push(["Unhunted birds built up over "+restDays+" day"+(restDays===1?"":"s"),"up"]);
     if (rest>=3) chips.push(["Ground rested "+(rest-1)+" days","up"]); else if (rest===1) chips.push(["Hunted the day before","dn"]);
     const top = Object.entries(from[i-1]||{}).concat(Object.entries(from[i]||{})).sort((a,b)=>b[1].v-a[1].v)[0];
@@ -931,8 +931,8 @@ function renderLocal(m,flows){
   const G = "good", N = "neutral", B = "bad", I = "info";
   const rows = [
     ["Low / high today", Math.round(d.lo)+"° / "+Math.round(d.hi)+"°F", d.lo<28?"Cold, birds need to feed":d.lo>=40?"Warm, birds loaf":"", d.lo<28?G:d.lo>=40?B:N],
-    ["Hard-freeze nights in a row", x.streak, "below 25°F", x.locked?B:x.streak>=2?G:N],
-    ["Still water", x.locked?"Likely locked up":x.streak>=2?"Skim ice, edges freezing":"Open", x.locked?"Hunt moving water":x.streak>=2?"Bunches birds on open water":"", x.locked?B:x.streak>=2?G:N],
+    ["Hard-freeze nights in a row", x.streak, "below 25°F", x.streak>=2?G:x.streak===1?N:d.lo>=32?B:N],
+    ["Still water in the valley", x.locked?"Likely locked up":x.streak>=2?"Skim ice, edges freezing":"Open", x.locked?"Birds pile into warm, open water":x.streak>=2?"Bunches birds on open water":d.lo>=32?"Birds can sit anywhere":"", x.locked||x.streak>=2?G:d.lo>=32?B:N],
     ["Weather severity", d.wsi.toFixed(1), d.wsi>=WSI_GO?"7+ can move birds on":"7+ moves birds on", d.wsi>=WSI_GO?B:d.wsi>=4?G:N],
     ["Moon tonight", Math.round(x.moon.f*100)+"% lit", x.moon.name, x.moon.f<.25?G:x.moon.f>.8?B:N]];
   (flows||[]).forEach(f=>rows.push([f.name, f.cfs+" cfs", "river flow", I]));
@@ -940,8 +940,9 @@ function renderLocal(m,flows){
   const MARK = {good:["✓","Helps"], neutral:["–","Neutral"], bad:["!","Hurts"], info:["i","Info"]};
   $("local").innerHTML = rows.map(([k,v,h,st])=>`<div class="tile ${st}"><div class="st"><i aria-hidden="true">${MARK[st][0]}</i>${MARK[st][1]}</div><span>${esc(k)}</span><strong>${esc(v)}</strong>${h?`<small>${esc(h)}</small>`:""}</div>`).join("");
   $("localNote").textContent = d.wsi>=WSI_GO ? "Minden itself is severe enough that birds may keep moving to the Central Valley. Hunt the first days of the cold, not the tail." :
-    x.locked ? "Ponds are probably frozen. Birds stack on the river, spring creeks and any warm or moving water." :
-    "When ponds skim over, birds concentrate on the Carson River forks and spring-fed water. River flow shows whether sloughs and side channels are holding water.";
+    x.locked ? "The valley's still water is probably frozen. Birds pile into whatever stays open: warm spring water, moving water, and holes kept open by the ducks themselves. Thin ice on the cold ponds can be broken out to hunt." :
+    x.streak>=1 ? "Cold water is skimming over, so birds are shifting to warm and open water. That concentrates them where you can hunt them." :
+    "Everything is open, so birds can spread across the whole valley. Freezing nights are what bunch them onto warm and open water.";
 }
 
 async function loadFlows(){
