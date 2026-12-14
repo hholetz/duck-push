@@ -284,6 +284,9 @@ th{color:var(--muted);font-weight:600;font-size:.88rem}
 .pills small{display:block;color:var(--muted);font-size:.9rem}
 .pills .n{flex:none;min-width:2.6em;height:2.6em;padding:0 .5em;border-radius:999px;display:grid;place-items:center;background:var(--accent);color:var(--panel);font:700 1.05rem var(--display)}
 .pills .go{margin-left:auto;color:var(--accent);font-weight:700;flex:none}
+.ebsum{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.ebsum .big{border:2px solid var(--c);color:var(--c);border-radius:999px;padding:6px 18px;font:700 1.15rem var(--display)}
+.rate{background:var(--c);color:var(--panel);border-radius:999px;padding:2px 12px;font-weight:700;font-size:.88rem}
 .brow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
 .blab{flex:0 0 100%;font-size:.85rem;font-weight:600;color:var(--muted)}
 .bchip{display:inline-flex;align-items:center;gap:7px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 12px 3px 4px;font-size:.95rem}
@@ -639,7 +642,7 @@ async function loadEbird(){
   if (!key){ $("ebOut").innerHTML = ""; return; }
   $("ebSetup").style.display = "none"; $("ebOut").innerHTML = `<p class="sub">Loading reports…</p>`;
   try{
-    let html = "";
+    let html = "", sums = [];
     for (const a of EBIRD_AREAS){
       const r = await fetch(`https://api.ebird.org/v2/data/obs/geo/recent?lat=${a.lat}&lng=${a.lon}&dist=${a.km}&back=7`,{headers:{"X-eBirdApiToken":key}});
       if (!r.ok) throw new Error(r.status===403?"eBird rejected the key":"eBird returned "+r.status);
@@ -648,12 +651,19 @@ async function loadEbird(){
       const sum = codes => obs.filter(o=>codes.includes(o.speciesCode)).reduce((t,o)=>t+(o.howMany||0),0);
       const chip = o => `<span class="bchip" title="${esc(o.locName)}, ${esc(o.obsDt.slice(5,10))}"><b>${o.howMany??"✓"}</b>${esc(o.comName)}</span>`;
       const rows = GROUPS.map(([g,codes])=>[g, codes.map(c=>obs.find(o=>o.speciesCode===c)).filter(Boolean)]).filter(r=>r[1].length);
+      const game = sum(GROUPS[0][1].concat(GROUPS[1][1], GROUPS[2][1]));
+      const rate = game>=250?["Good","var(--accent)"] : game>=60?["Mediocre","var(--amber)"] : ["Slim","var(--hot)"];
+      sums.push({name:a.name, game, total, rate});
       const north = obs.some(o=>["buffle","comgol","canvas","tunswa"].includes(o.speciesCode));
-      html += `<div class="ebhead"><h3>${esc(a.name)}</h3><span class="pill" style="color:var(--accent)">${sum(GROUPS[0][1]).toLocaleString()} puddle ducks</span><span class="pill" style="color:var(--muted)">${total.toLocaleString()} waterfowl, ${obs.length} species</span>${north?`<span class="pill" style="color:var(--ice)">Northern birds in</span>`:""}</div>` +
+      html += `<div class="ebhead"><h3>${esc(a.name)}</h3><span class="rate" style="--c:${rate[1]}">${rate[0]}</span><span class="pill" style="color:var(--accent)">${sum(GROUPS[0][1]).toLocaleString()} puddle ducks</span><span class="pill" style="color:var(--muted)">${total.toLocaleString()} waterfowl, ${obs.length} species</span>${north?`<span class="pill" style="color:var(--ice)">Northern birds in</span>`:""}</div>` +
         (rows.length ? rows.slice(0,2).map(([g,list])=>`<div class="brow"><span class="blab">${g}</span>${list.map(chip).join("")}</div>`).join("") : `<p class="sub" style="margin:.4em 0 0">No waterfowl reported this week.</p>`) +
         (rows.length ? `<details><summary>Divers, others, and where each was seen</summary>` + rows.slice(2).map(([g,list])=>`<div class="brow"><span class="blab">${g}</span>${list.map(chip).join("")}</div>`).join("") +
           `<p class="sub" style="margin:.6em 0 0;font-size:.9rem">${obs.map(o=>`${esc(o.comName)}: ${esc(o.locName)}, ${esc(o.obsDt.slice(5,10))}`).join(" · ")}</p></details>` : "");
     }
+    const home = sums[0], all = sums.reduce((t,x)=>t+x.game,0);
+    const word = home.rate[0]==="Good" ? "Good numbers in the valley" : home.rate[0]==="Mediocre" ? "Mediocre numbers in the valley" : sums[1]&&sums[1].game>=60 ? "Slim in the valley, more birds a day north" : "Slim pickings right now";
+    html = `<div class="ebsum"><span class="big" style="--c:${home.rate[1]}">${word}</span><span class="big" style="--c:var(--ink)">${all.toLocaleString()} ducks and geese reported</span></div>
+      <p class="sub" style="margin:8px 0 0;font-size:.9rem">${sums.map(x=>`${esc(x.name)}: ${x.game.toLocaleString()}`).join(" · ")}. Good is 250 or more ducks and geese in an area, mediocre 60 to 249, slim under 60.</p>` + html;
     $("ebOut").innerHTML = html + `<p class="sub" style="margin:14px 0 0;font-size:.9rem">Counts are from the latest report of each species. "Northern birds in" means bufflehead, goldeneye, canvasback or tundra swan have shown up. <button id="ebForget" type="button" style="padding:2px 10px;font-size:.85rem">Change key</button></p>`;
     $("ebForget").onclick = () => { try{localStorage.removeItem("ebirdKey");}catch(e){} $("ebSetup").style.display=""; $("ebOut").innerHTML=""; };
   }catch(e){
