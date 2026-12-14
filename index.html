@@ -387,11 +387,11 @@ ul.tight{margin:.6em 0 0;padding-left:1.1em} ul.tight li{margin:.5em 0}
     <div>
       <h3>How each morning's score adds up (100 points)</h3>
       <ul>
-        <li><b>Fresh birds, up to 35:</b> new birds arriving that day and the three days before. Newer birds count more.</li>
-        <li><b>Front just passed, up to 20:</b> a sharp temperature drop, rising pressure and a north wind at dawn.</li>
-        <li><b>Dawn wind and sky, up to 25:</b> a 6 to 18 mph wind is best, cloud beats clear sky, a little rain or snow helps, cold helps. Fog takes points away.</li>
-        <li><b>Moon, up to 8:</b> the darker the night, the more birds need to feed at first light.</li>
-        <li><b>Local ice, up to 7:</b> a couple of hard-freeze nights bunch birds on open water. A full freeze-up scores lower.</li>
+        <li><b>Fresh birds, up to 50:</b> the biggest part. Birds landing that day count in full, yesterday's count 70%, then 30% and 10%, so the first one or two mornings of a push score highest.</li>
+        <li><b>Front just passed, up to 14:</b> a sharp temperature drop, rising pressure and a north wind at dawn.</li>
+        <li><b>Dawn wind and sky, up to 20:</b> a 6 to 18 mph wind is best, cloud beats clear sky, a little rain or snow helps, cold helps. Fog takes points away.</li>
+        <li><b>Moon, up to 6:</b> the darker the night, the more birds need to feed at first light.</li>
+        <li><b>Local ice, up to 5:</b> a couple of hard-freeze nights bunch birds on open water. A full freeze-up scores lower.</li>
         <li><b>Hunting pressure, up to 5:</b> weekdays score higher than weekends.</li>
       </ul>
       <h3>What it cannot see</h3>
@@ -514,7 +514,8 @@ const SITES = [
 // Nevada Northwest Zone duck season, 2026-27. Confirm with NDOW each year.
 const SEASON = [["2026-10-17","2027-01-03"],["2027-01-06","2027-01-31"]];
 const PAST = 14, AHEAD = 8;
-const PTS = {push:35, front:20, dawn:25, moon:8, ice:7, crowd:5};
+const PTS = {push:50, front:14, dawn:20, moon:6, ice:5, crowd:5};
+const FADE = [1, .7, .3, .1];   // how much birds count on the day they land, then 1, 2 and 3 days later
 const WSI_GO = 7.2;             // severity where mallards start leaving
 const GAUGES = "10309000,10311000"; // USGS: East Fork Carson nr Gardnerville, Carson nr Carson City
 const EBIRD_AREAS = [{name:"Carson Valley", lat:38.954, lon:-119.766, km:16},{name:"Stillwater / Lahontan Valley", lat:39.53, lon:-118.50, km:40}];
@@ -576,7 +577,7 @@ function buildModel(daily, hourly){
   const mornings = [];
   for (let i=Math.max(t0,0); i<n; i++){
     const d = home.days[i], prev = home.days[i-1]||d, prev2 = home.days[i-2]||prev;
-    const fresh = arrive[i] + .7*(arrive[i-1]||0) + .45*(arrive[i-2]||0) + .25*(arrive[i-3]||0);
+    const fresh = FADE.reduce((t,f,k)=>t+f*(arrive[i-k]||0),0);
     const sr = sun.sunrise[i], srH = +sr.slice(11,13), srM = +sr.slice(14,16);
     const idx = []; for (let h=srH-1; h<=srH+3; h++){ const k = hIdx[d.date+"T"+String(h).padStart(2,"0")+":00"]; if (k!=null) idx.push(k); }
     const avg = key => idx.length ? idx.reduce((a,k)=>a+(H[key][k]??0),0)/idx.length : null;
@@ -600,9 +601,9 @@ function buildModel(daily, hourly){
     const wetPts = precip>.1?.6 : precip>=.01?1 : .5;
     const fog = vis < 2640;
     const s = {
-      push: PTS.push*clamp(fresh/.15,0,1),
+      push: PTS.push*clamp(fresh/.12,0,1),
       front: PTS.front*(.5*clamp(drop/15,0,1) + .25*clamp(dP/8,0,1) + .25*(northerly&&wind>=5?1:0)),
-      dawn: Math.max(0, PTS.dawn*(.48*windPts + .24*cloudPts + .16*wetPts + .12*(temp!=null&&temp<28?1:0)) - (fog?6:0)),
+      dawn: Math.max(0, PTS.dawn*(.48*windPts + .24*cloudPts + .16*wetPts + .12*(temp!=null&&temp<28?1:0)) - (fog?5:0)),
       moon: PTS.moon*(1-moon.f),
       ice: PTS.ice*(locked?.45 : streak>=2?1 : .4),
       crowd: PTS.crowd*(weekday?1:.2)
