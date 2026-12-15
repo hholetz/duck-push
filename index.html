@@ -331,6 +331,7 @@ body.cfull #cdays button,body.cfull #ctimes button{flex:none;box-shadow:0 2px 8p
 #heat .c.on{border-color:transparent}
 #heat .hd{color:var(--muted);text-align:center;line-height:1.1}
 #heat .hd.t{color:var(--ink);font-weight:700}
+#stTable tr.homerow td{border-top:2px solid var(--accent);font-weight:600;background:color-mix(in srgb,var(--accent) 8%,transparent)}
 #heat .span{text-align:center;font-weight:600;color:var(--muted);border-bottom:2px solid var(--line);padding-bottom:2px;margin-bottom:2px}
 #heat .span.f{border-color:var(--accent);color:var(--accent)}
 #heat .today{outline:2px solid var(--ink);outline-offset:1px}
@@ -648,6 +649,8 @@ body[data-view="more"] [data-tab]:not([data-tab~="more"]){display:none!important
   #stTable td:nth-child(1){grid-column:span 2;font-weight:600;font-size:1rem}
   #stTable td:nth-child(2){text-align:right}
   #stTable td:nth-child(7){grid-column:span 2}
+  #stTable tr.homerow{background:color-mix(in srgb,var(--accent) 8%,transparent);border-top:2px solid var(--accent);padding:10px 8px;margin:0 -8px}
+  #stTable tr.homerow td{background:none;border-top:0}
   #stTable td[data-l]::before{content:attr(data-l) " ";color:var(--muted);font-size:.8rem}
   .tiles{grid-template-columns:1fr 1fr;gap:8px}.tile{padding:10px 12px;border-radius:14px}.tile strong{font-size:1.2rem}
   .reedy{padding-bottom:16px;background-image:none}
@@ -1155,7 +1158,9 @@ function renderHeat(m){
   $("arr").innerHTML = m.arrive.map((a,i)=>`<div class="col${i>t0?" fut":""}${i===t0?" now":""}" title="${fmtDay(days[i].date)}: ${a>=.06?"strong push":a>=.02?"modest push":a>.005?"a trickle":"almost none"}"><div class="tag">${i===pk&&a>=.02?"Most birds":i===lp?"Last peak":""}</div><div class="box"><i style="height:${(a/mx*100).toFixed(1)}%"></i></div><div class="d">${i===t0?"Today":dnum(days[i])}</div></div>`).join("");
   $("stTable").innerHTML = `<tr><th>Stop</th><th>Status</th><th>Severity</th><th>Next 3 days</th><th>Low</th><th>Snow</th><th>Birds holding</th></tr>` +
     m.sites.slice(1).map(s=>{const d=s.days[m.t0], f=s.days[Math.min(m.t0+3,m.n-1)], ch=f.wsi-d.wsi;
-      return `<tr><td>${esc(s.name)}</td><td><span class="pill" style="color:${d.left<.12?"var(--muted)":wsiCol(Math.max(d.wsi,4))}">${wsiWord(d.wsi,d.left)}</span></td><td data-l="Severity">${d.wsi.toFixed(1)}</td><td data-l="3-day">${ch>=0?"+":""}${ch.toFixed(1)}</td><td data-l="Low">${Math.round(d.lo)}°F</td><td data-l="Snow">${d.snowIn.toFixed(0)} in</td><td data-l="Birds holding"><span class="bar"><i style="width:${Math.min(100,d.left*50).toFixed(0)}%${d.left>1.15?";background:var(--amber)":""}"></i></span> ${(d.left*100).toFixed(0)}%</td></tr>`;}).join("");
+      return `<tr><td>${esc(s.name)}</td><td><span class="pill" style="color:${d.left<.12?"var(--muted)":wsiCol(Math.max(d.wsi,4))}">${wsiWord(d.wsi,d.left)}</span></td><td data-l="Severity">${d.wsi.toFixed(1)}</td><td data-l="3-day">${ch>=0?"+":""}${ch.toFixed(1)}</td><td data-l="Low">${Math.round(d.lo)}°F</td><td data-l="Snow">${d.snowIn.toFixed(0)} in</td><td data-l="Birds holding"><span class="bar"><i style="width:${Math.min(100,d.left*50).toFixed(0)}%${d.left>1.15?";background:var(--amber)":""}"></i></span> ${(d.left*100).toFixed(0)}%</td></tr>`;}).join("") +
+    (() => { const s = m.home, d = s.days[m.t0], f = s.days[Math.min(m.t0+3,m.n-1)], ch = f.wsi-d.wsi, a = m.arrive[m.t0];
+      return `<tr class="homerow"><td>${esc(s.name)} <span class="sub" style="font-weight:400">(you)</span></td><td><span class="pill" style="color:var(--accent);white-space:nowrap">Landing spot</span></td><td data-l="Severity">${d.wsi.toFixed(1)}</td><td data-l="3-day">${ch>=0?"+":""}${ch.toFixed(1)}</td><td data-l="Low">${Math.round(d.lo)}°F</td><td data-l="Snow">${(d.snowIn||0).toFixed(0)} in</td><td data-l="New birds today">${a>=.06?"Strong push":a>=.02?"Modest push":a>.005?"A trickle":"Almost none"}</td></tr>`; })();
 }
 
 function renderLocal(m,flows){
@@ -1266,7 +1271,7 @@ load(); let lastLoad = Date.now();
 setInterval(() => { lastLoad = Date.now(); load(); }, 30*60*1000);
 /* A home screen app is resumed, not reloaded, and its timers sleep in the background: refresh when it comes back after 10 minutes or more. */
 /* New code: version.txt is published with every change. If it no longer matches this page's BUILD, reload once to pick up the new page. */
-const BUILD = "2026-12-14.1";
+const BUILD = "2026-12-14.2";
 const checkBuild = async () => { try { const v = (await (await fetch("version.txt", {cache:"no-store"})).text()).trim(); if (!v || v===BUILD) return;
     let tried = null; try { tried = sessionStorage.getItem("duck-reload"); } catch(_){}
     if (tried===v) return; try { sessionStorage.setItem("duck-reload", v); } catch(_){}
