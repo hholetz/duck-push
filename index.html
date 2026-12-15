@@ -184,7 +184,7 @@ button:hover{border-color:var(--accent)}
 
 <style>
 #clubsec .grid{display:grid;grid-template-columns:minmax(300px,1fr) minmax(280px,1fr);gap:24px;align-items:center}
-#cscene{--w:470px;--rz:-12deg;--rx:56deg;--z:1;--px:0px;--py:0px;position:relative;height:calc(var(--w)*.92);perspective:1100px;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;overflow:hidden;border-radius:16px;
+#cscene{--w:470px;--rz:-12deg;--rx:56deg;--z:1;--px:0px;--py:0px;position:relative;height:calc(var(--w)*.92);perspective:1100px;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;overflow:hidden;overflow:clip;border-radius:16px;
   background:radial-gradient(120% 90% at 50% 0%,#33505c,#152229 70%)}
 #cscene:active{cursor:grabbing}
 #cplane{position:absolute;left:50%;top:50%;width:var(--w);aspect-ratio:1181/1332;margin:calc(var(--w)*-.6) 0 0 calc(var(--w)*-.5);transform-style:preserve-3d;transform:translate(var(--px),var(--py)) scale(var(--z)) rotateX(var(--rx)) rotateZ(var(--rz));transition:transform .35s}
@@ -984,6 +984,7 @@ const k0 = x => fmtDay(x.date);
   sc.addEventListener("contextmenu", e => e.preventDefault());
   sc.addEventListener("wheel", e => { if (!(isFull() || e.ctrlKey || e.metaKey)) return; e.preventDefault(); sc.classList.add("drag"); V.z *= Math.exp(-e.deltaY*(e.ctrlKey?.012:.0022)); set(); clearTimeout(sc._wt); sc._wt = setTimeout(()=>{ if (!pts.size) sc.classList.remove("drag"); }, 150); }, {passive:false});
   sc.addEventListener("dblclick", e => { if (e.target.closest("button")) return; V.z *= 1.6; set(); });
+  sc.addEventListener("scroll", () => { sc.scrollLeft = 0; sc.scrollTop = 0; });
   set(); hint(); })();
 
 function renderDays(m,best){
