@@ -541,7 +541,7 @@ ul.tight{margin:.6em 0 0;padding-left:1.1em} ul.tight li{margin:.5em 0}
         <li><b>Front just passed, up to 11:</b> a sharp temperature drop, rising pressure and a north wind at dawn.</li>
         <li><b>Dawn wind and sky, up to 18:</b> a 6 to 18 mph wind is best, cloud beats clear sky, a little rain or snow helps, cold helps. Fog takes points away.</li>
         <li><b>Moon, up to 3:</b> a small part. Ducks move about twice as much on bright nights, so they may feed in the dark and sit tight at dawn. It only counts against a morning when the moon is bright and the night sky is clear.</li>
-        <li><b>Local ice, up to 10:</b> freezing nights shut the valley's still water and bunch birds onto warm and open water, which is where you hunt. More freeze scores higher. With no ice, birds can sit anywhere.</li>
+        <li><b>Local ice, up to 10:</b> ice on the valley's still water bunches birds onto warm and open water, which is where you hunt. The page estimates how thick the ice is at dawn from each night's cold and each afternoon's thaw: a cold night under a warm afternoon makes a skim that is gone by midday, while several cold days in a row build real ice. More ice at dawn scores higher, on a gradual scale. With no ice, birds can sit anywhere.</li>
         <li><b>Rested ground, up to 5:</b> your club hunts Wednesday, Saturday until noon, and Sunday. A day scores higher when the ground has sat unhunted for two days first, and lower the day after a hunt.</li>
       </ul>
       <h3>What it cannot see</h3>
@@ -806,6 +806,21 @@ function buildModel(daily, hourly){
   const H = hourly.hourly, hIdx = {}; H.time.forEach((t,i)=>hIdx[t]=i);
   const sun = {sunrise:daily[0].daily.sunrise.slice(cut), sunset:daily[0].daily.sunset.slice(cut)};
   const mornings = [];
+  /* Ice on the valley's still, shallow water. Ice grows with freezing degree-days and melts with thawing degree-days:
+     thin ice grows about linearly (limited by heat loss to the air), thick ice with the square root (Stefan), which is what
+     h² + 2·KI·h = C2·FDD gives. Degree-days come from a sine curve between the overnight low and the afternoon high, so a
+     22°F night under a 50°F afternoon makes a skim that is gone by midday. Coefficients are physical estimates, not fitted. */
+  const C2 = 1.0, KI = 5.9, MELT = 0.10;
+  const degDays = (lo,hi) => { const m = (hi+lo)/2, a = Math.max(.01,(hi-lo)/2); if (hi<=32) return [32-m, 0]; if (lo>=32) return [0, m-32];
+    const th = Math.asin((32-m)/a), t = ((m-32)*(Math.PI/2-th) + a*Math.cos(th))/Math.PI; return [t-(m-32), t]; };
+  // the freeze that matters is the night before: 6 PM the evening before through an hour after sunrise, where hourly data exists
+  const nightLo = k => { const d = home.days[k], pd = home.days[k-1], v = []; const sr = new Date(sun.sunrise[k]).getHours() || 7;
+    if (pd) for (let h=18;h<24;h++){ const q = hIdx[pd.date+"T"+h+":00"]; if (q!=null && H.temperature_2m[q]!=null) v.push(H.temperature_2m[q]); }
+    for (let h=0;h<=sr+1;h++){ const q = hIdx[d.date+"T"+String(h).padStart(2,"0")+":00"]; if (q!=null && H.temperature_2m[q]!=null) v.push(H.temperature_2m[q]); }
+    return v.length>=8 ? Math.min(...v) : d.lo; };
+  let iceH = 0; const ICE = home.days.map((d,k) => { const lo = nightLo(k), [f,t] = degDays(Math.min(lo,d.hi), d.hi);
+    const dawn = -KI + Math.sqrt(KI*KI + iceH*iceH + 2*KI*iceH + C2*f), eve = Math.max(0, dawn - MELT*t); iceH = eve; return {dawn, eve, lo}; });
+
   for (let i=Math.max(t0,0); i<n; i++){
     const d = home.days[i], prev = home.days[i-1]||d, prev2 = home.days[i-2]||prev;
     const isClub = j => j>=0 && !!HUNT_DAYS[new Date(home.days[j].date+"T12:00:00").getDay()];
@@ -840,14 +855,18 @@ function buildModel(daily, hourly){
     const nightCloud = nidx.length ? nidx.reduce((a,k)=>a+(H.cloud_cover[k]??0),0)/nidx.length : 0;
     const moonLight = moon.f*(1-nightCloud/100);       // how much moonlight actually reached the ground overnight
     let streak = 0; for (let k=i; k>=0 && home.days[k].lo<25; k--) streak++;
-    const locked = streak>=6 && d.hi<34;
+    const iceIn = ICE[i].dawn, iceOpens = ICE[i].eve<=.03, locked = iceIn>=.8 && !iceOpens;
+    const iceSay = iceIn>=.8 ? "About "+iceIn.toFixed(1)+" in of ice on the cold water at dawn"+(iceOpens?", loosening through the afternoon.":", and it holds through the day.")
+      : iceIn>=.3 ? "Thin ice (about "+iceIn.toFixed(1)+" in) on the cold water at dawn"+(iceOpens?", opening up around midday with a high of "+Math.round(d.hi)+"°F.":", slow to open with a high of only "+Math.round(d.hi)+"°F.")
+      : iceIn>=.08 ? "A skim of ice on the cold water at first light"+(iceOpens?", gone by mid-morning.":" that lingers on a cold day.") : "";
     // Which water to hunt: early season with no freeze favours the cold water; later on, and whenever it freezes, birds lean to warm water.
     const seasonDay = (Date.parse(d.date+"T12:00:00Z")-Date.parse(SEASON[0][0]+"T12:00:00Z"))/864e5;
     let frosts = 0; for (let k=i; k>=0 && k>i-5; k--) if (home.days[k].lo<30) frosts++;
-    const water = (locked || streak>=2) ? {pick:"Warm water", why:"The cold water is likely iced over, so birds favour the warm spots. Thin ice on the cold water can still be broken out, and ducks may be keeping patches open."}
-      : seasonDay>=40 ? (frosts>=1 ? {pick:"Warm water", why:"Late season with freezing nights: birds lean toward the warm water, with some still spread across open cold water."}
+    const water = iceIn>=.8 ? {pick:"Warm water", why:iceSay+" Warm water is the easier option. The cold water still hunts if you break a hole, and birds work open holes hard."}
+      : iceIn>=.3 ? {pick:seasonDay>=40?"Warm water":"Either, leaning warm", why:iceSay+" That nudges birds toward the warm water, but the cold water is still worth hunting: break it out, or set up on patches the birds keep open."}
+      : seasonDay>=40 ? (frosts>=1 ? {pick:"Warm water", why:"Late season with freezing nights: birds lean toward the warm water, with some still spread across open cold water."+(iceSay?" "+iceSay:"")}
                                    : {pick:"Mostly warm water", why:"Late season: birds spread out more but still tend to favour the warm water, even without a freeze."})
-      : frosts>=2 ? {pick:"Either, leaning warm", why:"Early season but the nights have been freezing, so birds are starting to shift from the cold water toward the warm."}
+      : frosts>=2 ? {pick:"Either, leaning warm", why:"Early season but the nights have been freezing, so birds are starting to shift from the cold water toward the warm."+(iceSay?" "+iceSay:"")}
                   : {pick:"Cold water", why:"Early season with no real freeze yet: birds tend to use the cold water more than the warm."};
     const dow = new Date(d.date+"T12:00:00").getDay(), club = HUNT_DAYS[dow]||null;
     let rest = 1; while (rest<7 && !HUNT_DAYS[(dow-rest+7)%7]) rest++;
@@ -863,7 +882,7 @@ function buildModel(daily, hourly){
       front: PTS.front*(.5*clamp(drop/15,0,1) + .25*clamp(dP/8,0,1) + .25*(northerly&&wind>=5?1:0)),
       dawn: Math.max(0, PTS.dawn*(.48*windPts + .24*cloudPts + .16*wetPts + .12*(temp!=null&&temp<28?1:0)) - (fog?5:0)),
       moon: PTS.moon*(1-moonLight),
-      ice: PTS.ice*(streak>=2?1 : streak===1?.6 : d.lo<30?.35 : .15),   // a freeze shuts the valley's still water and sends birds to the club's warm, open water
+      ice: PTS.ice*(.15 + .85*clamp(iceIn/.6, 0, 1)),   // ice on still water bunches birds onto warm and open water; it ramps with how much ice there is at dawn
       crowd: PTS.crowd*(rest>=3?1:rest===2?.7:.3)
     };
     const total = Math.round(Object.values(s).reduce((a,b)=>a+b,0));
@@ -873,12 +892,12 @@ function buildModel(daily, hourly){
     if (windPts===1) chips.push(["Good wind","up"]); else if (windPts<=.15) chips.push(["Dead calm","dn"]); else if (windPts===.25) chips.push(["Gale","dn"]);
     if (fog) chips.push(["Fog","dn"]);
     if (moon.f<.25) chips.push(["Dark moon","up"]); else if (moonLight>.6) chips.push(["Bright, clear night","dn"]); else if (moon.f>.6 && nightCloud>=70) chips.push(["Moon hidden by cloud","up"]);
-    if (locked) chips.push(["Valley iced up, warm water pulls birds in","up"]); else if (streak>=2) chips.push(["Ice pushing birds to open water","up"]); else if (d.lo>=32) chips.push(["No ice, birds spread out","dn"]);
+    if (locked) chips.push(["Still water iced hard, warm water pulls birds in","up"]); else if (iceIn>=.3) chips.push(["Ice at dawn bunching birds on open water"+(iceOpens?", opens by midday":""),"up"]); else if (iceIn>=.08) chips.push(["Skim ice at first light","up"]); else if (d.lo>=32) chips.push(["No ice, birds spread out","dn"]);
     if (banked>=.02) chips.push(["Unhunted birds built up over "+restDays+" day"+(restDays===1?"":"s"),"up"]);
     if (rest>=3) chips.push(["Ground rested "+(rest-1)+" days","up"]); else if (rest===1) chips.push(["Hunted the day before","dn"]);
     const top = Object.entries(from[i-1]||{}).concat(Object.entries(from[i]||{})).sort((a,b)=>b[1].v-a[1].v)[0];
     const hw = [9,12,15].map(h=>{ const k = hIdx[d.date+"T"+String(h).padStart(2,"0")+":00"]; return k==null?null:{wind:H.wind_speed_10m[k], dir:H.wind_direction_10m[k], gust:H.wind_gusts_10m[k], temp:H.temperature_2m[k]}; });
-    mornings.push({hw, i, date:d.date, total, s, chips, wind, gust, dir, cloud, temp, precip, moon, streak, locked, drop, dP,
+    mornings.push({hw, i, date:d.date, total, s, chips, wind, gust, dir, cloud, temp, precip, moon, streak, locked, iceIn, iceOpens, iceSay, drop, dP,
       shoot: new Date(new Date(sr).getTime()-30*6e4), sunset:sun.sunset[i], open:inSeason(d.date), club, banked, restDays, srcs, fog, nightCloud, moonLight, pushMax, baseMax, water, source: top&&top[1].v>.004?top[0]:null, fresh});
   }
   return {sites, home, n, t0, arrive, from, moves, mornings};
@@ -1186,7 +1205,7 @@ function renderLocal(m,flows){
   const rows = [
     ["Low / high today", Math.round(d.lo)+"° / "+Math.round(d.hi)+"°F", d.lo<28?"Cold, birds need to feed":d.lo>=40?"Warm, birds loaf":"", d.lo<28?G:d.lo>=40?B:N],
     ["Hard-freeze nights in a row", x.streak, "below 25°F", x.streak>=2?G:x.streak===1?N:d.lo>=32?B:N],
-    ["Still water in the valley", x.locked?"Likely locked up":x.streak>=2?"Skim ice, edges freezing":"Open", x.locked?"Birds pile into warm, open water":x.streak>=2?"Bunches birds on open water":d.lo>=32?"Birds can sit anywhere":"", x.locked||x.streak>=2?G:d.lo>=32?B:N],
+    ["Ice on still water at dawn", x.iceIn>=.8?"About "+x.iceIn.toFixed(1)+" in":x.iceIn>=.3?"Thin, about "+x.iceIn.toFixed(1)+" in":x.iceIn>=.08?"A skim":"None", x.iceIn>=.08?(x.iceOpens?"Opens up by "+(x.iceIn>=.3?"midday":"mid-morning"):"Holds through the day"):d.lo>=32?"Birds can sit anywhere":"", x.iceIn>=.3?G:x.iceIn>=.08?N:d.lo>=32?B:N],
     ["Weather severity", d.wsi.toFixed(1), d.wsi>=WSI_GO?"7+ can move birds on":"7+ moves birds on", d.wsi>=WSI_GO?B:d.wsi>=4?G:N],
     ["Moon tonight", Math.round(x.moon.f*100)+"% lit", x.moon.name, x.moon.f<.25?G:x.moon.f>.8?B:N]];
   rows.push(["Best water on the club", x.water.pick, "", I]);
@@ -1196,7 +1215,7 @@ function renderLocal(m,flows){
   $("local").innerHTML = rows.map(([k,v,h,st])=>`<div class="tile ${st}"><div class="st"><i aria-hidden="true">${MARK[st][0]}</i>${MARK[st][1]}</div><span>${esc(k)}</span><strong>${esc(v)}</strong>${h?`<small>${esc(h)}</small>`:""}</div>`).join("");
   $("localNote").textContent = d.wsi>=WSI_GO ? "Minden itself is severe enough that birds may keep moving to the Central Valley. Hunt the first days of the cold, not the tail." :
     x.locked ? "The valley's still water is probably frozen. Birds pile into whatever stays open: warm spring water, moving water, and holes kept open by the ducks themselves. Thin ice on the cold ponds can be broken out to hunt." :
-    x.streak>=1 ? "Cold water is skimming over, so birds are shifting to warm and open water. That concentrates them where you can hunt them." :
+    x.iceIn>=.08 ? "Cold water is icing at night"+(x.iceOpens?" and opening again in the afternoon":"")+", so birds shift toward warm and open water around dawn. That concentrates them where you can hunt them. The ice figure is an estimate from air temperature, not a measurement." :
     "Everything is open, so birds can spread across the whole valley. Freezing nights are what bunch them onto warm and open water.";
 }
 
@@ -1289,7 +1308,7 @@ load(); let lastLoad = Date.now();
 setInterval(() => { lastLoad = Date.now(); load(); }, 30*60*1000);
 /* A home screen app is resumed, not reloaded, and its timers sleep in the background: refresh when it comes back after 10 minutes or more. */
 /* New code: version.txt is published with every change. If it no longer matches this page's BUILD, reload once to pick up the new page. */
-const BUILD = "2026-12-15.1";
+const BUILD = "2026-12-15.2";
 const checkBuild = async () => { try { const v = (await (await fetch("version.txt", {cache:"no-store"})).text()).trim(); if (!v || v===BUILD) return;
     let tried = null; try { tried = sessionStorage.getItem("duck-reload"); } catch(_){}
     if (tried===v) return; try { sessionStorage.setItem("duck-reload", v); } catch(_){}
