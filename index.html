@@ -542,6 +542,7 @@ ul.tight{margin:.6em 0 0;padding-left:1.1em} ul.tight li{margin:.5em 0}
         <li><b>Dawn wind and sky, up to 18:</b> a 6 to 18 mph wind is best, cloud beats clear sky, a little rain or snow helps, cold helps. Fog takes points away.</li>
         <li><b>Moon, up to 3:</b> a small part. Ducks move about twice as much on bright nights, so they may feed in the dark and sit tight at dawn. It only counts against a morning when the moon is bright and the night sky is clear.</li>
         <li><b>Local ice, up to 10:</b> ice on the valley's still water bunches birds onto warm and open water, which is where you hunt. The page estimates how thick the ice is at dawn from each night's cold and each afternoon's thaw: a cold night under a warm afternoon makes a skim that is gone by midday, while several cold days in a row build real ice. More ice at dawn scores higher, on a gradual scale. With no ice, birds can sit anywhere.</li>
+        <li><b>Best water:</b> the cold water is the better option whenever it is not iced over. As ice builds, the call shifts to "either, leaning warm" and then to warm water, which is when the warm water really comes alive. Iced cold water can still hunt well broken out, especially where ducks kept a hole open overnight. This follows what the club sees, and will be checked against hunt records once there are some.</li>
         <li><b>Rested ground, up to 5:</b> your club hunts Wednesday, Saturday until noon, and Sunday. A day scores higher when the ground has sat unhunted for two days first, and lower the day after a hunt.</li>
       </ul>
       <h3>What it cannot see</h3>
@@ -859,15 +860,13 @@ function buildModel(daily, hourly){
     const iceSay = iceIn>=.8 ? "About "+iceIn.toFixed(1)+" in of ice on the cold water at dawn"+(iceOpens?", loosening through the afternoon.":", and it holds through the day.")
       : iceIn>=.3 ? "Thin ice (about "+iceIn.toFixed(1)+" in) on the cold water at dawn"+(iceOpens?", opening up around midday with a high of "+Math.round(d.hi)+"°F.":", slow to open with a high of only "+Math.round(d.hi)+"°F.")
       : iceIn>=.08 ? "A skim of ice on the cold water at first light"+(iceOpens?", gone by mid-morning.":" that lingers on a cold day.") : "";
-    // Which water to hunt: early season with no freeze favours the cold water; later on, and whenever it freezes, birds lean to warm water.
+    // Which water to hunt: the cold water is the better option until ice makes it unattractive; that is when the warm water takes over.
     const seasonDay = (Date.parse(d.date+"T12:00:00Z")-Date.parse(SEASON[0][0]+"T12:00:00Z"))/864e5;
     let frosts = 0; for (let k=i; k>=0 && k>i-5; k--) if (home.days[k].lo<30) frosts++;
-    const water = iceIn>=.8 ? {pick:"Warm water", why:iceSay+" Warm water is the easier option. The cold water still hunts if you break a hole, and birds work open holes hard."}
-      : iceIn>=.3 ? {pick:seasonDay>=40?"Warm water":"Either, leaning warm", why:iceSay+" That nudges birds toward the warm water, but the cold water is still worth hunting: break it out, or set up on patches the birds keep open."}
-      : seasonDay>=40 ? (frosts>=1 ? {pick:"Warm water", why:"Late season with freezing nights: birds lean toward the warm water, with some still spread across open cold water."+(iceSay?" "+iceSay:"")}
-                                   : {pick:"Mostly warm water", why:"Late season: birds spread out more but still tend to favour the warm water, even without a freeze."})
-      : frosts>=2 ? {pick:"Either, leaning warm", why:"Early season but the nights have been freezing, so birds are starting to shift from the cold water toward the warm."+(iceSay?" "+iceSay:"")}
-                  : {pick:"Cold water", why:"Early season with no real freeze yet: birds tend to use the cold water more than the warm."};
+    const water = iceIn>=.8 ? {pick:"Warm water", why:iceSay+" With the cold water no longer attractive, this is when the warm water really comes alive. The cold water can still hunt well with the ice broken out, especially where ducks have kept a hole open overnight."}
+      : iceIn>=.3 ? {pick:"Either, leaning warm", why:iceSay+" This is where the warm water starts to become the better option. The cold water still hunts well with the ice broken out, especially where ducks have kept a hole open overnight."}
+      : iceIn>=.08 ? {pick:"Cold water", why:iceSay+" Not enough to put birds off it, so the cold water is still the better option."}
+                   : {pick:"Cold water", why:"No ice on the cold water, so that is where birds want to be. The warm water comes into its own once the cold water ices over."};
     const dow = new Date(d.date+"T12:00:00").getDay(), club = HUNT_DAYS[dow]||null;
     let rest = 1; while (rest<7 && !HUNT_DAYS[(dow-rest+7)%7]) rest++;
 
@@ -1308,7 +1307,7 @@ load(); let lastLoad = Date.now();
 setInterval(() => { lastLoad = Date.now(); load(); }, 30*60*1000);
 /* A home screen app is resumed, not reloaded, and its timers sleep in the background: refresh when it comes back after 10 minutes or more. */
 /* New code: version.txt is published with every change. If it no longer matches this page's BUILD, reload once to pick up the new page. */
-const BUILD = "2026-12-15.2";
+const BUILD = "2026-12-15.3";
 const checkBuild = async () => { try { const v = (await (await fetch("version.txt", {cache:"no-store"})).text()).trim(); if (!v || v===BUILD) return;
     let tried = null; try { tried = sessionStorage.getItem("duck-reload"); } catch(_){}
     if (tried===v) return; try { sessionStorage.setItem("duck-reload", v); } catch(_){}
