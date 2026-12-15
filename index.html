@@ -268,7 +268,7 @@ body.cfull #cdays button,body.cfull #ctimes button{flex:none;box-shadow:0 2px 8p
 #map{width:100%;height:auto;display:block;overflow:visible}
 #map .st{fill:none;stroke:var(--muted);stroke-opacity:.45;stroke-width:1}
 #map .coast{fill:none;stroke:var(--ice);stroke-width:1.5;opacity:.7}
-#map text{font:600 12px var(--body);fill:var(--ink)}
+#map text{font:600 12px var(--body);fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round}
 #map .route{fill:none;stroke:var(--hot);stroke-width:1;stroke-dasharray:1 5;opacity:.45}
 #map .flock circle{fill:var(--hot)}
 #map .flow.tohome{stroke:var(--accent)}
@@ -1044,7 +1044,7 @@ function renderMap(m,i){
     const empty = d.left<.12;
     g += `<line x1="${x}" y1="${y}" x2="${(+x+Math.sin(a)*L).toFixed(1)}" y2="${(+y-Math.cos(a)*L).toFixed(1)}" stroke="var(--ink)" stroke-width="1.4" marker-end="url(#ah)"/>`;
     g += `<circle cx="${x}" cy="${y}" r="9" fill="${empty?"var(--panel)":wsiCol(d.wsi)}" stroke="${empty?wsiCol(d.wsi):"var(--ink)"}" stroke-width="${empty?3:1}"><title>${esc(s.name)}: severity ${d.wsi.toFixed(1)}, ${wsiWord(d.wsi,d.left)}</title></circle>`;
-    const t = s.lab==="w"?[-11,3,"end"] : s.lab==="n"?[0,-11,"middle"] : [11,3,"start"];
+    const t = s.lab==="w"?[-14,4,"end"] : s.lab==="n"?[0,-14,"middle"] : [14,4,"start"];
     g += `<text x="${+x+t[0]}" y="${+y+t[1]}" text-anchor="${t[2]}">${esc(s.name.split(",")[0])}</text>`;
     if (SEL===m.sites.indexOf(s)) g += `<circle class="sel" cx="${x}" cy="${y}" r="14"/>`;
     g += `<circle class="hit" data-s="${m.sites.indexOf(s)}" cx="${x}" cy="${y}" r="19" tabindex="0" role="button" aria-label="${esc(s.name)} details"/>`;
@@ -1056,7 +1056,7 @@ function renderMap(m,i){
   $("dayRel").textContent = off===0?"Today" : off<0? -off+(off===-1?" day ago":" days ago") : "Forecast, "+off+(off===1?" day ahead":" days ahead");
   const grp = {}; m.sites.slice(1).forEach(s=>{const d=s.days[i], w=wsiWord(d.wsi,d.left); (grp[w]=grp[w]||[]).push(s.name.split(",")[0]);});
   const a = m.arrive[i], h = m.home.days[i];
-  const chips = (list,c) => list.map(n=>`<span class="stc" style="--c:${c}">${esc(n)}</span>`).join("");
+  const chips = (list,c) => list.map(n=>`<span class="sc" style="--c:${c}">${esc(n)}</span>`).join("");
   const push = (grp["Pushing"]||[]).concat(grp["Freeze-out"]||[]);
   const hold = (grp["Holding"]||[]).concat(grp["Cooling"]||[]);
   const short = z => z.name.split(",")[0], dayName = k => k<0 ? "earlier" : k<m.n ? fmtDay(m.home.days[k].date).split(",")[0] : "after this forecast";
