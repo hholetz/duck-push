@@ -1262,7 +1262,10 @@ $("ebSave").addEventListener("click", () => { const v = $("ebKey").value.trim();
 const setView = v => { document.body.dataset.view = v; document.querySelectorAll("#tabs button:not(#dbest)").forEach(b=>b.classList.toggle("on", b.dataset.go===v)); window.scrollTo(0,0); if (MODEL && v==="cold") renderHeat(MODEL); };
 document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.go)));
 setView("go");
-load(); setInterval(load, 30*60*1000);
+load(); let lastLoad = Date.now();
+setInterval(() => { lastLoad = Date.now(); load(); }, 30*60*1000);
+/* A home screen app is resumed, not reloaded, and its timers sleep in the background: refresh when it comes back after 10 minutes or more. */
+document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now()-lastLoad > 10*60*1000){ lastLoad = Date.now(); load(); } });
 </script>
 </body>
 </html>
