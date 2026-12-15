@@ -184,15 +184,15 @@ button:hover{border-color:var(--accent)}
 
 <style>
 #clubsec .grid{display:grid;grid-template-columns:minmax(300px,1fr) minmax(280px,1fr);gap:24px;align-items:center}
-#cscene{--w:470px;--rz:-12deg;position:relative;height:calc(var(--w)*.92);perspective:1100px;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;overflow:hidden;border-radius:16px;
+#cscene{--w:470px;--rz:-12deg;--rx:56deg;--z:1;--px:0px;--py:0px;position:relative;height:calc(var(--w)*.92);perspective:1100px;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;overflow:hidden;border-radius:16px;
   background:radial-gradient(120% 90% at 50% 0%,#33505c,#152229 70%)}
 #cscene:active{cursor:grabbing}
-#cplane{position:absolute;left:50%;top:50%;width:var(--w);aspect-ratio:1181/1332;margin:calc(var(--w)*-.6) 0 0 calc(var(--w)*-.5);transform-style:preserve-3d;transform:rotateX(56deg) rotateZ(var(--rz));transition:transform .5s}
+#cplane{position:absolute;left:50%;top:50%;width:var(--w);aspect-ratio:1181/1332;margin:calc(var(--w)*-.6) 0 0 calc(var(--w)*-.5);transform-style:preserve-3d;transform:translate(var(--px),var(--py)) scale(var(--z)) rotateX(var(--rx)) rotateZ(var(--rz));transition:transform .35s}
 #cscene.drag #cplane{transition:none}
 #cplane svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #cplane .air{transform:translateZ(calc(var(--w)*.07));pointer-events:none}
 #cplane .zone{transition:opacity .3s}
-.cflag{position:absolute;transform-origin:50% 100%;transform:translate(-50%,-100%) rotateZ(calc(var(--rz)*-1)) rotateX(-56deg);white-space:nowrap;font:700 .8rem var(--body);color:#0c151b;background:var(--c);border-radius:999px;padding:1px 10px;box-shadow:0 2px 6px rgba(0,0,0,.4);transition:transform .5s}
+.cflag{position:absolute;transform-origin:50% 100%;transform:translate(-50%,-100%) rotateZ(calc(var(--rz)*-1)) rotateX(calc(var(--rx)*-1)) scale(calc(1/var(--z)));white-space:nowrap;font:700 .8rem var(--body);color:#0c151b;background:var(--c);border-radius:999px;padding:1px 10px;box-shadow:0 2px 6px rgba(0,0,0,.4);transition:transform .35s}
 #cscene.drag .cflag{transition:none}
 .cflag::after{content:"";position:absolute;left:50%;top:100%;width:2px;height:16px;margin-left:-1px;background:var(--c)}
 .cflag small{font-weight:600;opacity:.8}
@@ -204,7 +204,7 @@ button:hover{border-color:var(--accent)}
 #cinfo{display:none;position:absolute;z-index:4;top:10px;left:10px;max-width:calc(100% - 150px);background:rgba(9,17,23,.72);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:6px 12px;font:600 1rem/1.3 var(--display);pointer-events:none}
 #cinfo small{display:block;font:600 .8rem var(--body);color:#c9d6d2}
 body.cfull{overflow:hidden}
-body.cfull #cscene{position:fixed;inset:0;z-index:60;height:auto;border-radius:0;--w:min(96vw,72vh)}
+body.cfull #cscene{position:fixed;inset:0;z-index:60;height:auto;border-radius:0;--w:min(96vw,72vh);touch-action:none}
 body.cfull #cinfo{display:block}
 body.cfull #ckey{top:auto;bottom:98px;right:0;left:0;justify-content:center}
 body.cfull #chint{display:none}
@@ -212,7 +212,12 @@ body.cfull #cdays,body.cfull #ctimes{position:fixed;z-index:61;left:0;right:0;ma
 body.cfull #cdays{bottom:54px} body.cfull #ctimes{bottom:12px}
 body.cfull #cdays button,body.cfull #ctimes button{flex:none;box-shadow:0 2px 8px rgba(0,0,0,.4)}
 @media (max-width:760px){body.cfull #cdays{justify-content:flex-start}}
-#chint{position:absolute;left:10px;bottom:8px;font-size:.78rem;color:#c9d6d2;pointer-events:none}
+#cctl{position:absolute;z-index:4;right:10px;top:56px;display:flex;flex-direction:column;gap:6px}
+#cctl button{width:38px;height:38px;padding:0;border-radius:50%;background:rgba(9,17,23,.72);color:#fff;border:1px solid rgba(255,255,255,.35);font:700 1.15rem/1 var(--body);display:grid;place-items:center}
+#cctl button:hover{background:rgba(9,17,23,.92);border-color:#fff}
+#cctl svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:760px){#cctl{top:52px;gap:5px}#cctl button{width:34px;height:34px}}
+#chint{position:absolute;left:10px;bottom:8px;max-width:55%;font-size:.78rem;color:#c9d6d2;pointer-events:none}
 #ckey{position:absolute;right:10px;bottom:8px;display:flex;gap:10px;font-size:.78rem;color:#dbe5e1;pointer-events:none}
 #ckey i{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:4px}
 .cchips{display:flex;flex-wrap:wrap;gap:6px;margin:.5em 0}
@@ -230,7 +235,7 @@ body.cfull #cdays button,body.cfull #ctimes button{flex:none;box-shadow:0 2px 8p
 </style>
 <section class="panel" id="clubsec" data-tab="club">
   <h2><svg class="ico"><use href="#fly"/></svg>Club view: wind and water</h2>
-  <p class="sub" style="margin:.3em 0 .4em">Which way the wind blows across the club, and which way ducks will land. Pick a day and a time. Drag the map to turn it.</p>
+  <p class="sub" style="margin:.3em 0 .4em">Which way the wind blows across the club, and which way ducks will land. Pick a day and a time. Drag the map to turn and tilt it, pinch or use the buttons to zoom.</p>
   <div class="grid">
     <div id="cscene">
       <div id="cplane">
@@ -250,7 +255,14 @@ body.cfull #cdays button,body.cfull #ctimes button{flex:none;box-shadow:0 2px 8p
       </div>
       <button type="button" id="cfull" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Open map</span></button>
       <div id="cinfo"></div>
-      <div id="chint">Drag to turn</div>
+      <div id="cctl">
+        <button type="button" data-c="in" title="Zoom in" aria-label="Zoom in">+</button>
+        <button type="button" data-c="out" title="Zoom out" aria-label="Zoom out">&minus;</button>
+        <button type="button" data-c="l" title="Turn left" aria-label="Turn left"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4.5 11A8 8 0 1 1 7 18"/></svg></button>
+        <button type="button" data-c="r" title="Turn right" aria-label="Turn right"><svg viewBox="0 0 24 24"><path d="M20 5v6h-6M19.5 11A8 8 0 1 0 17 18"/></svg></button>
+        <button type="button" data-c="reset" title="Reset view" aria-label="Reset view"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="3"/></svg></button>
+      </div>
+      <div id="chint"></div>
       <div id="ckey"><span><i style="border-color:#eaf6ff"></i>Wind</span><span><i style="border-color:#ffd76a"></i>Ducks landing</span></div>
     </div>
     <div>
@@ -945,16 +957,34 @@ function renderClub(m, best){
   $("ctip").innerHTML = tips.map(t=>`<li style="--c:${t[2]}"><b>${t[0]}</b>${esc(t[1])}</li>`).join("");
 }
 const k0 = x => fmtDay(x.date);
-(() => { const sc = $("cscene"); let sx = null, r0 = 0;
-  const set = () => sc.style.setProperty("--rz", club.rz+"deg");
-  const full = on => { document.body.classList.toggle("cfull", on); $("cfull").setAttribute("aria-pressed", on); $("cfull").lastElementChild.textContent = on ? "Close" : "Open map"; };
-  $("cfull").addEventListener("click", () => full(!document.body.classList.contains("cfull")));
+(() => { const sc = $("cscene"), V = {rz:-12, rx:56, z:1, px:0, py:0}, pts = new Map(); let g = null;
+  const cl = (v,a,b) => Math.max(a, Math.min(b, v)), isFull = () => document.body.classList.contains("cfull");
+  const set = () => { V.rx = cl(V.rx, 18, 76); V.z = cl(V.z, .6, 5); const lim = sc.clientWidth*.5*Math.max(1, V.z); V.px = cl(V.px, -lim, lim); V.py = cl(V.py, -lim, lim);
+    club.rz = V.rz; sc.style.setProperty("--rz", V.rz+"deg"); sc.style.setProperty("--rx", V.rx+"deg"); sc.style.setProperty("--z", V.z); sc.style.setProperty("--px", V.px+"px"); sc.style.setProperty("--py", V.py+"px"); };
+  const hint = () => { $("chint").textContent = matchMedia("(pointer:coarse)").matches ? "Drag to turn · two fingers to zoom and move" : "Drag to turn and tilt · Shift-drag to move · "+(isFull()?"scroll":"Ctrl-scroll")+" to zoom"; };
+  const full = on => { document.body.classList.toggle("cfull", on); $("cfull").setAttribute("aria-pressed", on); $("cfull").lastElementChild.textContent = on ? "Close" : "Open map"; V.px = V.py = 0; set(); hint(); $("chint").style.opacity = 1; };
+  $("cfull").addEventListener("click", () => full(!isFull()));
   document.addEventListener("keydown", e => { if (e.key==="Escape") full(false); });
   document.querySelectorAll("#tabs [data-go]").forEach(b=>b.addEventListener("click", () => full(false)));
-  sc.addEventListener("pointerdown", e => { if (e.target.closest("button")) return; sx = e.clientX; r0 = club.rz; sc.classList.add("drag"); sc.setPointerCapture(e.pointerId); });
-  sc.addEventListener("pointermove", e => { if (sx==null) return; club.rz = Math.max(-180, Math.min(180, r0 + (e.clientX-sx)*.45)); set(); $("chint").style.opacity = 0; });
-  const end = () => { sx = null; sc.classList.remove("drag"); };
-  sc.addEventListener("pointerup", end); sc.addEventListener("pointercancel", end); set(); })();
+  $("cctl").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const c = b.dataset.c;
+    if (c==="in") V.z *= 1.4; else if (c==="out") V.z /= 1.4; else if (c==="l") V.rz -= 30; else if (c==="r") V.rz += 30; else Object.assign(V, {rz:-12, rx:56, z:1, px:0, py:0}); set(); });
+  // one pointer turns and tilts (Shift or right button moves); two pointers pinch, move and twist
+  const snap = () => { const p = [...pts.values()]; g = p.length===1 ? {n:1, x:p[0].x, y:p[0].y, pan:p[0].pan, v:{...V}}
+    : {n:2, mx:(p[0].x+p[1].x)/2, my:(p[0].y+p[1].y)/2, d:Math.hypot(p[0].x-p[1].x, p[0].y-p[1].y)||1, a:Math.atan2(p[1].y-p[0].y, p[1].x-p[0].x), v:{...V}}; };
+  sc.addEventListener("pointerdown", e => { if (e.target.closest("button")) return; if (pts.size>=2) return;
+    pts.set(e.pointerId, {x:e.clientX, y:e.clientY, pan:e.shiftKey || e.button===2 || e.button===1}); sc.classList.add("drag"); try { sc.setPointerCapture(e.pointerId); } catch(_){} snap(); if (e.button===1) e.preventDefault(); });
+  sc.addEventListener("pointermove", e => { const q = pts.get(e.pointerId); if (!q || !g) return; q.x = e.clientX; q.y = e.clientY; const p = [...pts.values()];
+    if (g.n===1 && p.length===1){ const dx = q.x-g.x, dy = q.y-g.y;
+      if (g.pan){ V.px = g.v.px+dx; V.py = g.v.py+dy; } else { V.rz = g.v.rz + dx*.4; if (e.pointerType!=="touch" || isFull()) V.rx = g.v.rx - dy*.3; } }
+    else if (g.n===2 && p.length===2){ const mx = (p[0].x+p[1].x)/2, my = (p[0].y+p[1].y)/2, d = Math.hypot(p[0].x-p[1].x, p[0].y-p[1].y)||1, a = Math.atan2(p[1].y-p[0].y, p[1].x-p[0].x);
+      V.z = g.v.z*d/g.d; V.px = g.v.px+(mx-g.mx); V.py = g.v.py+(my-g.my); let da = (a-g.a)*180/Math.PI; if (da>180) da -= 360; if (da<-180) da += 360; if (Math.abs(da)>8) V.rz = g.v.rz + da; }
+    set(); $("chint").style.opacity = 0; });
+  const end = e => { pts.delete(e.pointerId); if (pts.size) snap(); else { g = null; sc.classList.remove("drag"); } };
+  sc.addEventListener("pointerup", end); sc.addEventListener("pointercancel", end);
+  sc.addEventListener("contextmenu", e => e.preventDefault());
+  sc.addEventListener("wheel", e => { if (!(isFull() || e.ctrlKey || e.metaKey)) return; e.preventDefault(); sc.classList.add("drag"); V.z *= Math.exp(-e.deltaY*(e.ctrlKey?.012:.0022)); set(); clearTimeout(sc._wt); sc._wt = setTimeout(()=>{ if (!pts.size) sc.classList.remove("drag"); }, 150); }, {passive:false});
+  sc.addEventListener("dblclick", e => { if (e.target.closest("button")) return; V.z *= 1.6; set(); });
+  set(); hint(); })();
 
 function renderDays(m,best){
   $("days").innerHTML = m.mornings.map((x,k) => `
