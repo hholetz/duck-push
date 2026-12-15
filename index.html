@@ -1265,7 +1265,15 @@ setView("go");
 load(); let lastLoad = Date.now();
 setInterval(() => { lastLoad = Date.now(); load(); }, 30*60*1000);
 /* A home screen app is resumed, not reloaded, and its timers sleep in the background: refresh when it comes back after 10 minutes or more. */
-document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now()-lastLoad > 10*60*1000){ lastLoad = Date.now(); load(); } });
+/* New code: version.txt is published with every change. If it no longer matches this page's BUILD, reload once to pick up the new page. */
+const BUILD = "2026-12-14.1";
+const checkBuild = async () => { try { const v = (await (await fetch("version.txt", {cache:"no-store"})).text()).trim(); if (!v || v===BUILD) return;
+    let tried = null; try { tried = sessionStorage.getItem("duck-reload"); } catch(_){}
+    if (tried===v) return; try { sessionStorage.setItem("duck-reload", v); } catch(_){}
+    location.replace(location.pathname+"?b="+encodeURIComponent(v)); } catch(_){} };
+document.addEventListener("visibilitychange", () => { if (document.hidden) return; checkBuild(); if (Date.now()-lastLoad > 10*60*1000){ lastLoad = Date.now(); load(); } });
+window.addEventListener("pageshow", e => { if (e.persisted) checkBuild(); });
+setTimeout(checkBuild, 4000);
 </script>
 </body>
 </html>
